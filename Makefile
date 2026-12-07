@@ -120,6 +120,7 @@ viewer: $(RUNS)/viewer.html
 $(RUNS)/viewer.html: $(RUNS)/export/meta.json $(wildcard viewer/src/*.mjs) viewer/shell.html $(CODE)
 	$(CLI) viewer --export $(RUNS)/export --out $@
 
+
 figures: $(FIGPDF)
 $(GEN)/figures/%.pdf: paper-draft/figures/make_%.py paper-draft/figures/style.py \
                       $(RESULTS)/uncertainty.json $(RESULTS)/validation.json \
@@ -297,19 +298,19 @@ production-check:
 production-push: production-check
 	git -C $(PRODUCTION) push origin HEAD:main
 
-# Registered studies on the internal-validation pilot (scripts tracked in studies/).
+# Registered studies on the internal-validation pilot (scripts in experiments/).
 .PHONY: weight-correction recovery-trace autofocus-study sky-joint stripes joint3d joint3d-internal systematics3d support3d tools reproduce
 weight-correction:
 	test ! -e $(IVCORRECTION)
-	uv run python studies/weight-correction/compare.py --pilot $(IVPAPERARCHIVE) --out $(IVCORRECTION)
+	uv run python experiments/E02_weight-correction/compare.py --pilot $(IVPAPERARCHIVE) --out $(IVCORRECTION)
 recovery-trace:
 	test ! -e $(IVTRACE)
 	for step in register run compare; do \
-	  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run python studies/recovery-trace/trace.py $$step --pilot $(IVPAPERARCHIVE) \
+	  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run python experiments/E03_recovery-trace/trace.py $$step --pilot $(IVPAPERARCHIVE) \
 	    --out $(IVTRACE) --ingest $(RUNS)/ingest --config $(CONFIG) || exit 1; \
 	done
 	for step in register run; do \
-	  uv run python studies/recovery-trace/support_supplement.py $$step \
+	  uv run python experiments/E03_recovery-trace/support_supplement.py $$step \
 	    --pilot $(IVPAPERARCHIVE) --out $(IVTRACE)/support-supplement || exit 1; \
 	done
 
@@ -321,7 +322,7 @@ autofocus-study:
 	  --ingest $(RUNS)/ingest --opacity $(RUNS)/opacity --results $(RESULTS) \
 	  --out $(AFRUNS)/autofocuslayer.json --cache $(AFRUNS)/cache
 
-# Open-sky reference from both roof orientations (studies/sky-orientation, preregistered);
+# Open-sky reference from both roof orientations (experiments/E04_sky-orientation, preregistered);
 # promoted into results/production/skyjoint.json (production only).
 sky-joint:
 	test ! -e $(SKYRUNS)
@@ -335,17 +336,17 @@ sky-joint:
 	    --out $(SKYRUNS)/opacity_$$s || exit 1; \
 	  $(CLI) beams2d --config $(CONFIG) --ingest $(SKYRUNS)/ingest_$$s --out $(SKYRUNS)/beams2d_$$s || exit 1; \
 	done
-	uv run python studies/sky-orientation/compare.py $(SKYRUNS)
-	uv run python studies/sky-orientation/joint_sky.py $(SKYRUNS) $(SKYRUNS)/joint
+	uv run python experiments/E04_sky-orientation/compare.py $(SKYRUNS)
+	uv run python experiments/E04_sky-orientation/joint_sky.py $(SKYRUNS) $(SKYRUNS)/joint
 	cp $(CONFIG) $(SKYRUNS)/joint/config.yaml
 	for d in $(SKYRUNS)/joint/ingest_*; do \
 	  $(CLI) beams2d --config $(CONFIG) --ingest $$d --out $(SKYRUNS)/joint/beams2d_$${d##*/ingest_} || exit 1; \
 	done
-	uv run python studies/sky-orientation/compare_joint.py $(SKYRUNS) $(SKYRUNS)/joint $(SKYRUNS)/joint/compare.png
+	uv run python experiments/E04_sky-orientation/compare_joint.py $(SKYRUNS) $(SKYRUNS)/joint $(SKYRUNS)/joint/compare.png
 	mkdir -p $(RESULTS)/production
-	uv run python studies/sky-orientation/promote.py $(SKYRUNS) $(SKYRUNS)/joint $(RESULTS)/production/skyjoint.json
+	uv run python experiments/E04_sky-orientation/promote.py $(SKYRUNS) $(SKYRUNS)/joint $(RESULTS)/production/skyjoint.json
 
-# Stripe measurements on the 2D maps with both hit selections (studies/maps2d,
+# Stripe measurements on the 2D maps with both hit selections (experiments/E05_maps2d-stripes,
 # preregistered); the flag-only joint reference reads the flag pass that the pedestal
 # selection already cached. Promoted into results/production/stripes.json.
 STRIPERUNS ?= runs/stripes
@@ -353,10 +354,10 @@ stripes:
 	test ! -e $(STRIPERUNS)
 	$(MAKE) sky-joint SKYRUNS=$(STRIPERUNS)/skyswap-flag SKYCACHE=$(SKYCACHE) NEIGHBOUR_SIGMAS=0 \
 	  RESULTS=$(STRIPERUNS)/flag-results POSE=$(POSE)
-	uv run python studies/maps2d/maps2d.py $(STRIPERUNS)/maps2d \
+	uv run python experiments/E05_maps2d-stripes/maps2d.py $(STRIPERUNS)/maps2d \
 	  pedestal=$(SKYRUNS)/joint/ingest_m3_phi0 flag=$(STRIPERUNS)/skyswap-flag/joint/ingest_m3_phi0
 	mkdir -p $(RESULTS)/production
-	uv run python studies/maps2d/promote.py $(STRIPERUNS)/maps2d $(RESULTS)/production/stripes.json
+	uv run python experiments/E05_maps2d-stripes/promote.py $(STRIPERUNS)/maps2d $(RESULTS)/production/stripes.json
 
 # The 3D chain on the joint open-sky reference of both roof orientations (the pedestal
 # selection and gain-corrected raw counts of `sky-joint`), with the corrected autofocus.
@@ -364,7 +365,7 @@ stripes:
 # results/ stay those of the reviewed draft.
 joint3d:
 	test ! -e $(JOINT3DRUNS)
-	uv run python studies/joint3d/seed.py $(PROD3DCONFIG) $(SKYRUNS)/joint/ingest_m3_phi0 $(JOINT3DRUNS)
+	uv run python experiments/E06_joint3d/seed.py $(PROD3DCONFIG) $(SKYRUNS)/joint/ingest_m3_phi0 $(JOINT3DRUNS)
 	$(MAKE) CONFIG=$(PROD3DCONFIG) RUNS=$(JOINT3DRUNS)/baseline RESULTS=$(JOINT3DRUNS)/results \
 	  viewer validation depthcheck arraydepth
 	$(MAKE) CONFIG=$(PROD3DCONFIG) RUNS=$(JOINT3DRUNS)/baseline RESULTS=$(JOINT3DRUNS)/results \
@@ -390,20 +391,20 @@ joint3d-internal:
 	  --out $(PRODIVFIGOUT) --summary $(RESULTS3D)/internalvalidation.json --baseline-results $(RESULTS3D)
 
 # Registered 3D systematics, time stability and depth controls on the production baseline
-# (studies/systematics3d/PREREG.md); its summary becomes results/production/3d/systematics.json.
+# (experiments/E07_systematics3d/spec.md); its summary becomes results/production/3d/systematics.json.
 SYS3DRUNS ?= runs/systematics3d-twoview-2026-10-30
 systematics3d:
 	test ! -e $(SYS3DRUNS)
-	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python studies/systematics3d/run.py run \
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python experiments/E07_systematics3d/run.py run \
 	  --config $(PROD3DCONFIG) --baseline $(PRODRUNS) --results $(RESULTS3D) \
 	  --skyswap $(SKYRUNS) --out $(SYS3DRUNS) --jobs $(or $(JOBS),12)
-	uv run python studies/systematics3d/run.py summarize --out $(SYS3DRUNS) --results $(RESULTS3D)
+	uv run python experiments/E07_systematics3d/run.py summarize --out $(SYS3DRUNS) --results $(RESULTS3D)
 	cp $(SYS3DRUNS)/summary.json $(RESULTS3D)/systematics.json
 
 # Where the reconstruction puts opacity a ceiling does not have: coverage damping and the
-# two-view support on a ceiling-only phantom and on the data (studies/support/run.py).
+# two-view support on a ceiling-only phantom and on the data (experiments/E08_support/run.py).
 support3d:
-	OPENBLAS_NUM_THREADS=8 OMP_NUM_THREADS=8 uv run python studies/support/run.py \
+	OPENBLAS_NUM_THREADS=8 OMP_NUM_THREADS=8 uv run python experiments/E08_support/run.py \
 	  --config $(PROD3DCONFIG) --baseline $(PRODRUNS) --results $(RESULTS3D) \
 	  --out $(RESULTS3D)/support.json
 
@@ -423,7 +424,7 @@ REPRO_VARS = RUNS=$(REPRO)/baseline RESULTS=$(REPRO)/results GEN=$(REPRO)/draft/
   JOINT3DRUNS=$(REPRO)/joint3d SKYRUNS=$(REPRO)/skyswap STRIPERUNS=$(REPRO)/stripes \
   PRODSTAGE=$(REPRO)/production-stage
 # reproduce-stages continues an interrupted reproduction: finished stages are skipped
-# (by make, or by the study's last output), and the studies refuse an existing output directory.
+# (by make, or by the study's last output), and the experiments refuse an existing output directory.
 .PHONY: reproduce-stages
 reproduce:
 	test -n "$(REPRO)"

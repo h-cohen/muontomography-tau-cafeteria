@@ -6,7 +6,7 @@ and compares the density and beam-excess persistence with the pilot's
 original weights. Writes registration.json, comparison.json and choices/ into
 a fresh output directory; the pilot is never modified.
 
-    uv run python studies/weight-correction/compare.py --pilot DIR --out DIR
+    uv run python experiments/E02_weight-correction/compare.py --pilot DIR --out DIR
 """
 
 import argparse

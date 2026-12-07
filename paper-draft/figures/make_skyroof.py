@@ -1,5 +1,5 @@
 """Rate of the open-sky reference from both roof orientations
-(studies/sky-orientation/joint_sky.py)."""
+(experiments/E04_sky-orientation/joint_sky.py)."""
 
 from pathlib import Path
 

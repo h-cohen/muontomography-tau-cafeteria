@@ -1,3 +1,5 @@
+> Registered text below (with its own dated amendments) is unchanged. Paths moved on 2026-12-07: studies/sky-orientation/ -> experiments/E04_sky-orientation/.
+
 # Preregistration: joint open-sky reference from both roof orientations
 
 Registered 2026-10-23, before any fit of this model. Not blind: the SKY_B − SKY_A dipole

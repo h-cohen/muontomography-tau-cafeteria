@@ -1,3 +1,5 @@
+> Registered text below (with its own dated amendments) is unchanged. Paths moved on 2026-12-07: studies/maps2d/ -> experiments/E05_maps2d-stripes/ (and studies/sky-orientation/ -> experiments/E04_sky-orientation/).
+
 # Preregistration: stripe measurements on the 2D opacity maps
 
 Registered 2026-10-28, before the estimator below has been run on any data. Not blind:

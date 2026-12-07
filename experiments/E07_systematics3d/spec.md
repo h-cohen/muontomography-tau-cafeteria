@@ -1,3 +1,5 @@
+> Registered text below (with its own dated amendments) is unchanged. Paths moved on 2026-12-07: studies/systematics3d/ -> experiments/E07_systematics3d/ (PREREG.md is this file).
+
 # 3D systematics, stability and depth controls (registered 2026-10-30, before any variant ran)
 
 Production 3D baseline: `runs/joint3d-2026-10-29` (joint open-sky reference m3, gain-corrected
