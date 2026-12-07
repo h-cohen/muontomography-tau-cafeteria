@@ -38,8 +38,8 @@ make reproduce REPRO=runs/repro JOBS=4
 |---|---|---|---|
 | Baseline: ingest → pose fit → opacity → voxel reconstruction → height and depth analyses → validation phantoms → bootstrap and systematics → continued-array depth → viewer | `viewer validation depthcheck arraydepth` | `baseline/`, `results/*.json` | ~6 h |
 | Internal-validation pilot (held-out prediction, support, persistence, synthetic recovery) | `internal-validate` | `internal-validation/pilot/` | ~2 h |
-| Corrected-weight comparison | `weight-correction` (`studies/weight-correction/`) | `internal-validation/weight-correction/` | ~3 min |
-| Recovery trace replay and support supplement | `recovery-trace` (`studies/recovery-trace/`) | `internal-validation/recovery-trace/` | ~1 h |
+| Corrected-weight comparison | `weight-correction` (`experiments/E02_weight-correction/`) | `internal-validation/weight-correction/` | ~3 min |
+| Recovery trace replay and support supplement | `recovery-trace` (`experiments/E03_recovery-trace/`) | `internal-validation/recovery-trace/` | ~1 h |
 | Raw chain: raw ingest, 2D maps, channel calibration, raw-versus-ROOT checks | `raw` | `raw/` | ~15 min |
 | Production 3D on the joint open-sky reference, with the corrected autofocus | `joint3d` (after `sky-joint`) | `joint3d/`, `results/production/3d/` | ~17 h |
 | Internal-validation pilot, weight correction and recovery trace on the production 3D | `joint3d-internal` | `internal-validation/*-joint3d-2026-10-30/`, `figure-review/joint3d-2026-10-30/`, `results/production/3d/internalvalidation.json` | ~5 h |
@@ -99,5 +99,5 @@ applied while it ran), compared with the committed files:
 Results become paper numbers only by explicit promotion: review the comparison,
 copy the accepted files into `results/` (production-only ones into
 `results/production/`), render a fresh reviewed draft selection
-(`IVFIGOUT=runs/figure-review/<new>`, see README "Reviewed internal pilot in the
+(`IVFIGOUT=runs/figure-review/<new>`, see PIPELINE.md "Reviewed internal pilot in the
 paper"), then `make production-sync` and, when agreed, `make production-push`.
