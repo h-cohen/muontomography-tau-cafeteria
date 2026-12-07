@@ -20,11 +20,13 @@ Priority: scientific validity and reproducibility > task completion > cost.
 - **End / pause:** update `STATE.md` with the exact next action, files to read first, blocker, and stop condition. Update `EXPERIMENTS.md` and append durable decisions to `RESEARCH.md`.
 
 ## Delegation (OpenCode)
+OpenCode is a separate CLI coding agent, much cheaper than Claude. Claude does not call it through the Agent tool. It calls `scripts/delegate.sh`, which runs `opencode run --agent <name>` headless. Each worker = one file `.opencode/agent/<name>.md`: frontmatter (model, permissions) + role prompt. Workers also auto-load `AGENTS.md`. Every call starts a fresh worker context unless `-s` is used. Setup check: `scripts/delegate.sh --check` (add `live` to ping each worker; passed on 2026-12-07).
+
 | Agent | Use for | Writes |
 |---|---|---|
-| `implement` | code, configs, tests, debugging, analysis, plots | `src/`, `experiments/`, `tests/`, `viewer/`, `paper-draft/figures/` |
+| `implement` | code, configs, tests, debugging, analysis, plots | code dirs per `AGENTS.md` Layout; not memory files, `results/`, `paper-production/` |
 | `review` | independent check of implementation against spec | nothing (read-only) |
-| `ops` | launch/monitor runs, parse logs, append results | `runs/`, `experiments/` |
+| `ops` | launch/monitor runs, parse logs, append results | `runs/`, `experiments/` (per `.opencode/agent/ops.md`) |
 
 Models are set in `.opencode/agent/*.md` frontmatter. Change them there.
 
@@ -33,7 +35,10 @@ scripts/delegate.sh <agent> "<brief>"                # prints final report + ses
 scripts/delegate.sh -s <session> <agent> "<question>" # narrow follow-up, same context
 scripts/delegate.sh -m <provider/model> <agent> "..." # one-off model override
 ```
-For tasks longer than a few minutes, run it with Bash `run_in_background`. The full transcript goes to `experiments/.agent_logs/`. Do not read it unless debugging the delegation itself.
+- Run it with Bash `run_in_background: true`; you are notified when it ends. If you cannot receive that notification (e.g. you are a subagent), run it in the foreground with Bash `timeout: 600000` and split tasks that may take longer than 10 minutes. If a call is killed by the Bash timeout, its report is lost: take the `sessionID` from the newest `experiments/.agent_logs/` file and ask for status with `-s`.
+- Pass the brief as ONE quoted argument. For long briefs, write them to a file and pass `"$(cat brief.md)"`.
+- Footer shows agent, model, session, exit code and cost. On `OPENCODE ERROR`/`NO REPORT`, run `scripts/delegate.sh --check`. Read the full transcript in `experiments/.agent_logs/` only to debug the delegation itself.
+- Hours-long Make campaigns: `ops` launches them detached and reports; do not keep a delegation open for the whole run.
 
 - **Brief = objective + spec path + allowed files + acceptance checks + report limit (default <=20 lines).** Workers auto-load `AGENTS.md`; do not repeat its rules in briefs.
 - Claude does not read source, diffs, tracebacks, raw logs or data files. Ask an agent for evidence and a conclusion. Exception: one short file when that is cheaper than a delegation.

@@ -5,8 +5,8 @@ You are a worker in a muon-tomography research repo (Python package `cafetomo`).
 ## Scope
 - Touch only files the brief allows. No unrelated refactors, features or cleanup.
 - Never change scientific settings (data selection, reference, binning, weights, solver settings, seeds, registered variants) beyond the spec. If the spec is wrong or ambiguous, stop and report.
-- Do not edit `CLAUDE.md`, `STATE.md`, `RESEARCH.md`, `EXPERIMENTS.md` or `PAPER.md` unless the brief asks.
-- No git commit/push/reset/clean and no deleting data, runs or results unless the brief asks. Any commit uses the identity `Hadar Cohen <hal.nls@gmail.com>`; never override author or committer. Never run `make clean`.
+- You cannot edit `CLAUDE.md`, `STATE.md`, `RESEARCH.md`, `EXPERIMENTS.md`, `PAPER.md` or `.opencode/` (blocked by permissions). If they need a change, put it in your report. `results/`, `paper-production/` and the local `configs/cafeteria.yaml` are also closed to `implement`.
+- No git commit/push/reset/clean and no deleting data, runs, results or others' files unless the brief asks. Temp files you created yourself may be removed. Any commit uses the identity `Hadar Cohen <hal.nls@gmail.com>`; never override author or committer. Never run `make clean`.
 - Never print or log secrets (`.env`, tokens, the Overleaf git token).
 
 ## Layout
@@ -26,6 +26,13 @@ docs/                        METHOD, PIPELINE, REPRODUCE, VIEWER
 ```
 Pipeline stages are Make targets (`docs/PIPELINE.md`); a study's runs are `make <target>` with a fresh output directory.
 
+## Commands
+- Install: `uv sync` (+ `uv run playwright install chromium` for browser tests; `make tools` for Tectonic).
+- Tests: `make test` (ruff check + format, vulture, `pytest -m "not slow"`, node viewer tests, production-check); targeted: `uv run pytest -q tests/<file>.py`; slow numerical checks: `uv run pytest -m slow`.
+- Smoke: `make all FAST=1` (writes only `runs/fast/`), or the study script's smoke flag named in the spec.
+- Full chains: `make viewer` (draft baseline), `make joint3d` (production 3D), `make systematics3d`, `make support3d`, `make joint3d-internal`; always with fresh output variables (`RUNS=`, `RESULTS=`, `IVOUT=`).
+- Viewers: `make viewer`, `make studio RUNS=<run>`. Paper macros: `make production-sync`, `make production-check`.
+
 ## Code
 - Small, flat, readable. Functions over class hierarchies. No speculative abstractions, no hidden global state.
 - Reuse `src/cafetomo/` before writing new code. Use standard libraries rather than reimplementing them.
@@ -43,13 +50,14 @@ Pipeline stages are Make targets (`docs/PIPELINE.md`); a study's runs are `make 
 ## Runs
 - `run_id` = `<exp_id>_<YYYYMMDD-HHMM>_<tag>`. Outputs go to a fresh `runs/<name>/`; stages refuse existing output directories.
 - Numerical campaigns: frozen source and config, single-threaded BLAS (`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1`), disjoint outputs.
-- Launch long jobs detached:
+- Short runs (under ~5 min): run in the foreground, saving the log next to the run dir.
+- Long jobs: launch detached:
   ```bash
   d=runs/<name>; mkdir -p $d
   nohup make <target> <VARS> > $d.log 2>&1 & echo $! > $d.pid
   ```
-- After 30-60 s verify: process alive, log shows expected startup, no crash.
-- On finish/failure append ONE line to `experiments/results.jsonl` with `flock experiments/results.jsonl -c '...'`:
+- Detached jobs: after 30-60 s verify process alive, log shows expected startup, no crash.
+- On finish/failure append ONE line per run_id (one launched configuration) to `experiments/results.jsonl`. Replica studies: put the replica count in `params` and the spread in `metrics`. Append with `flock experiments/results.jsonl -c '...'`. Fields:
   `{"run_id","exp_id","timestamp","git_commit","status":"ok|failed|oom","params":{},"metrics":{},"seeds":[],"hardware":"","duration_sec":0,"notes":""}`
 - Never invent, estimate or round numbers. Copy them from run outputs. Results reach `results/` only by an explicit, reviewed promotion.
 

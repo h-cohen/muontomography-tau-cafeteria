@@ -22,7 +22,7 @@
 - Fixed parameters:
 - Search ranges:
 - Seeds:
-- Compute budget (GPUs, max hours):
+- Compute budget (hardware, max wall time):
 
 ## Criteria
 - Sanity checks (smoke, expected baseline numbers):

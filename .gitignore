@@ -236,3 +236,11 @@ docs/dev/
 .superpowers/
 rolling_status.md
 rolling_status.html
+
+# Research template (data/ is tracked here: small DAQ histograms)
+.env
+wandb/
+*.ckpt
+*.pt
+*.safetensors
+.template_conflicts/

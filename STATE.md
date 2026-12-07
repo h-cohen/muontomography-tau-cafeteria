@@ -26,6 +26,7 @@ writing (production paper with coauthors in Overleaf); analysis frozen at E06/E0
 - Paper: `paper-production/` is 1 commit behind Overleaf (Igor's intro, refs, setup); pull with `make production-sync` before editing. Tectonic: `runs/tools/tectonic`.
 - Raw event data: path in the local, uncommitted edit of `configs/cafeteria.yaml` (`raw:`); never commit that edit.
 - Viewer for the production 3D: `make studio RUNS=runs/joint3d-2026-10-30/baseline`.
+- Delegation: OpenCode workers set up and pinged (`scripts/delegate.sh --check live` passed 2026-12-07); delegate via `scripts/delegate.sh` per `CLAUDE.md`.
 
 ## Blockers / open questions
 - Coauthor: pedestal-fit paragraph in `paper-production/rawdata.tex` (Igor) disagrees with the pipeline (per data set, 2σ/1σ window, 10-ADC bins); Yan's calibration placeholders.
