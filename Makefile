@@ -28,7 +28,7 @@ FIGS    := setup opacity height depth
 FIGPDF  := $(FIGS:%=$(GEN)/figures/%.pdf)
 AUTHORFIG := $(wildcard paper-draft/figures/voxels.png paper-draft/figures/room_voxels.pdf paper-draft/figures/room_voxels.png)
 
-.PHONY: all ingest ingest-raw beams2d channelcal rawcheck raw rawdata-promote selfcal opacity reconstruct analysis depthcheck arraydepth validation uncertainty export figures numbers paper viewer test clean arxiv
+.PHONY: all ingest ingest-raw beams2d channelcal rawcheck raw rawdata-promote selfcal opacity reconstruct analysis depthcheck arraydepth validation uncertainty export figures numbers paper viewer studio test clean arxiv
 .DELETE_ON_ERROR:
 
 all: viewer
@@ -120,6 +120,12 @@ viewer: $(RUNS)/viewer.html
 $(RUNS)/viewer.html: $(RUNS)/export/meta.json $(wildcard viewer/src/*.mjs) viewer/shell.html $(CODE)
 	$(CLI) viewer --export $(RUNS)/export --out $@
 
+# three.js studio viewer of an existing export; it never builds the export itself, e.g.
+#   make studio RUNS=runs/joint3d-2026-10-30/baseline
+studio: $(RUNS)/studio.html
+$(RUNS)/studio.html: viewer/studio/studio.html viewer/studio/build.py
+	@test -f $(RUNS)/export/meta.json || { echo "missing $(RUNS)/export: run make export first" >&2; exit 1; }
+	uv run python viewer/studio/build.py $(RUNS)/export $@
 
 figures: $(FIGPDF)
 $(GEN)/figures/%.pdf: paper-draft/figures/make_%.py paper-draft/figures/style.py \

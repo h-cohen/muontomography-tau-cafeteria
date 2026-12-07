@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cafeteria Ceiling Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
+<style>
+  /* Layout: full-bleed WebGL stage; controls glass panel left, analysis panel right, readouts bottom-centre. */
+  :root{
+    --bg:#05080b; --glass:rgba(9,15,21,.66); --glass-2:rgba(14,22,30,.8);
+    --line:rgba(120,190,200,.14); --line-2:rgba(120,190,200,.26);
+    --text:#dbe8ee; --dim:#8ea3ae; --faint:#5d717c;
+    --teal:#2dd4bf; --teal-dim:rgba(45,212,191,.28); --pos0:#38bdf8; --pos1:#f5a524; --both:#f2eeff; --beam:#ffd9a8;
+    --warn:#ffb24a; --bad:#ff6b78;
+    --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --cond:"IBM Plex Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:11.5px/1.45 var(--mono)}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:1;
+    background:radial-gradient(ellipse at 50% 48%,rgba(5,8,11,0) 55%,rgba(5,8,11,.45) 84%,rgba(2,3,5,.8) 100%)}
+  .glass{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+    border:1px solid var(--line-2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.03)}
+  .panel{position:fixed;top:12px;bottom:12px;overflow-y:auto;overflow-x:hidden;padding:12px 13px 18px;z-index:10;
+    scrollbar-width:thin;scrollbar-color:#21414a transparent}
+  #left{left:12px;width:292px}
+  .brand{font:700 15px/1.1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:#eef9fb}
+  .brand b{color:var(--teal);font-weight:700}
+  .sub{color:var(--dim);font-size:10px;margin-top:3px}
+  section{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}
+  h2{font:600 11px/1 var(--cond);text-transform:uppercase;letter-spacing:.16em;color:#bfe9e3;margin:0 0 8px;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;user-select:none}
+  h2::after{content:"–";color:var(--faint);font:600 12px var(--mono)}
+  section.folded h2::after{content:"+"}
+  section.folded > .body{display:none}
+  h2 .hint{font:400 9.5px var(--mono);letter-spacing:0;text-transform:none;color:var(--faint);margin-left:auto}
+  button{font:inherit;color:var(--text);background:rgba(18,32,40,.7);border:1px solid rgba(45,212,191,.18);
+    border-radius:6px;padding:5px 7px;cursor:pointer;line-height:1.2;transition:background .14s,border-color .14s,box-shadow .14s}
+  button:hover{background:rgba(45,212,191,.1);border-color:rgba(45,212,191,.5)}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+  button.on{background:rgba(45,212,191,.16);border-color:var(--teal);color:#eafffb;box-shadow:0 0 10px rgba(45,212,191,.22)}
+  .g2,.g3,.g4{display:grid;gap:4px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  .g2 button,.g3 button,.g4 button{font-size:10px;padding:6px 3px;min-width:0}
+  .mode{text-align:left;padding:7px 8px!important;font-size:10.5px!important}
+  .mode small{display:block;color:var(--dim);font-size:9px;margin-top:2px}
+  .mode.on small{color:#a7e7dd}
+  .note{margin-top:7px;font-size:10px;color:var(--dim);border-left:2px solid var(--teal-dim);padding:2px 0 2px 8px}
+  .ctl{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;margin:6px 0 0}
+  .ctl label{color:var(--dim);font-size:10.5px}
+  .ctl .v{font-size:10.5px;color:#eaf7fa;font-variant-numeric:tabular-nums;text-align:right;min-width:5.5em}
+  .ctl input[type=range]{grid-column:1/3}
+  .row{display:flex;align-items:center;gap:7px;margin:5px 0;cursor:pointer;user-select:none;font-size:10.5px}
+  .row.dim{color:var(--dim)}
+  .row input{accent-color:var(--teal);margin:0;width:13px;height:13px}
+  .sw{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}
+  .indent{margin-left:20px}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:3px;border-radius:2px;width:100%;margin:7px 0 3px;cursor:pointer;
+    background:linear-gradient(90deg,rgba(45,212,191,.55),rgba(245,165,36,.45));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:3px;background:#061217;
+    border:2px solid var(--teal);box-shadow:0 0 8px rgba(45,212,191,.55)}
+  input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:3px;background:#061217;border:2px solid var(--teal)}
+  select{font:inherit;font-size:10.5px;color:var(--text);background:rgba(5,12,16,.85);border:1px solid rgba(45,212,191,.25);border-radius:5px;padding:3px 5px;width:100%}
+  .lutsel{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+  .lutsel button{height:20px;padding:0;border-radius:4px;border:1px solid transparent}
+  .lutsel button.on{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 10px rgba(255,255,255,.2)}
+  .clipgrid{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 8px;align-items:center}
+  .clipgrid .ax{font-weight:600;color:#bfe9e3}
+  .clipgrid .v{font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .thr{background:rgba(45,212,191,.05);border:1px solid rgba(45,212,191,.22);border-radius:8px;padding:9px 10px 10px}
+  .thr-head{display:flex;align-items:baseline;gap:6px}
+  .thr-head label{color:var(--dim);font-size:10.5px;flex:1}
+  .thr-head input{width:6.6em;font:600 14px var(--mono);color:#eafffb;background:rgba(3,10,13,.8);border:1px solid rgba(45,212,191,.35);border-radius:5px;padding:2px 6px;text-align:right}
+  .thr-head .u{color:var(--dim);font-size:10px}
+  .thr-sub{display:flex;justify-content:space-between;font-size:9.5px;color:var(--faint);margin-top:1px}
+  .thr-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+  .thr-btns button{font-size:10px;padding:5px 2px}
+  #thr-count{margin-top:6px;font-size:10px;color:var(--dim)}
+  #thr-count b{color:var(--teal);font-weight:500}
+  #ch-hist{cursor:ew-resize}
+  .views{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .views button{font-size:10px;padding:4px 7px}
+  .views button .x{color:var(--faint);margin-left:6px}
+  .inl{display:flex;gap:5px;margin-top:6px}
+  .inl input[type=text]{flex:1;min-width:0;font:inherit;font-size:10.5px;color:var(--text);background:rgba(5,12,16,.85);border:1px solid rgba(45,212,191,.25);border-radius:5px;padding:3px 6px}
+  #help{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(2,4,6,.55)}
+  #help.on{display:flex}
+  #help .card{padding:16px 20px;min-width:min(420px,90vw)}
+  #help table{border-collapse:collapse;font-size:11px}
+  #help td{padding:3px 12px 3px 0;color:var(--dim)} #help td:first-child{color:var(--text);white-space:nowrap}
+  /* analysis panel */
+  .probe{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-variant-numeric:tabular-nums;font-size:10.5px}
+  .probe .k{color:var(--faint);text-transform:uppercase;font-size:9px;letter-spacing:.07em;padding-top:2px}
+  .probe .v{text-align:right;color:#eaf7fa;white-space:nowrap}
+  .probe .v.hi{color:var(--teal)}
+  .probe .sep{grid-column:1/3;border-top:1px dashed var(--line);margin:3px 0}
+  canvas.chart{width:100%;display:block;border-radius:6px;background:rgba(3,8,11,.55);border:1px solid var(--line)}
+  .chartcap{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9.5px;color:var(--dim);margin:8px 0 4px}
+  .chartcap select{width:auto}
+  .pill{font-size:9px;padding:2px 7px;border-radius:20px;border:1px solid var(--line-2);color:var(--dim)}
+  .pill.warn{color:var(--warn);border-color:rgba(255,178,74,.4)}
+  .tm{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;font-size:10.5px;font-variant-numeric:tabular-nums}
+  .tm .k{color:var(--faint);text-transform:uppercase;font-size:9px;letter-spacing:.07em;padding-top:2px}
+  .tm .v{color:#e6f5f8;text-align:right}
+  .tm .v.c{color:var(--teal)} .tm .v.a{color:var(--pos1)}
+  .tmnote{color:var(--faint);font-size:9.5px;margin-top:6px;line-height:1.5}
+  /* bottom readouts */
+  #hud{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:8;padding:5px 12px;font-size:10.5px;
+    pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #hud .k{color:var(--teal)} #hud .d{color:var(--faint)}
+  #colorbar{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:8;padding:6px 12px 7px;width:min(420px,60vw);pointer-events:none}
+  #colorbar .t{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim)}
+  #colorbar .t b{color:#cdeee8;font-weight:500}
+  #colorbar .bar{height:8px;border-radius:2px;margin:4px 0 3px;border:1px solid rgba(255,255,255,.1)}
+  #colorbar .ticks{display:flex;justify-content:space-between;font-size:9.5px;color:#e4f4f6;font-variant-numeric:tabular-nums}
+  #scale{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:8;pointer-events:none;text-align:center;font-size:10px;color:#dcecef;text-shadow:0 1px 3px #000}
+  #scale .bar{height:3px;background:var(--teal);margin:0 auto 3px;border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.8),0 0 8px rgba(45,212,191,.6)}
+  #topbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;display:flex;gap:5px;padding:5px}
+  #topbar button{font-size:10px;padding:5px 9px}
+  #topbar .sep{width:1px;background:var(--line-2);margin:2px 3px}
+  #loading{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:var(--bg);color:var(--dim)}
+  #loading .spin{width:28px;height:28px;border:2px solid #10242a;border-top-color:var(--teal);border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #err{position:fixed;left:12px;bottom:12px;z-index:50;color:var(--bad);background:#1b0d10;border:1px solid #552029;border-radius:6px;padding:7px 10px;display:none;max-width:70vw}
+  kbd{font:10px var(--mono);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--dim)}
+  body.nohud .panel,body.nohud #hud,body.nohud #colorbar,body.nohud #scale,body.nohud #vignette{display:none!important}
+  body.nohud #topbar{opacity:.2} body.nohud #topbar:hover{opacity:1}
+  @media (max-width:760px){ #left{display:none} body.showleft #left{display:block;width:calc(100vw - 24px)} #topbar{top:auto;bottom:150px} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+
+<div id="topbar" class="glass">
+  <button data-preset="overview" title="Oblique view from below the ceiling (1)">Overview</button>
+  <button data-preset="along" title="Look along the beams: their cross-sections (2)">Along beams</button>
+  <button data-preset="across" title="Look across the beams (3)">Across</button>
+  <button data-preset="top" title="Plan view from above (4)">Plan</button>
+  <button data-preset="pov" title="From pos0 looking straight up (5)">pos0 view</button>
+  <span class="sep"></span>
+  <button id="btn-left" class="narrow-only" title="Controls">Controls</button>
+  <button id="btn-shot" title="PNG of the 3D view, no HUD (S)">Screenshot</button>
+  <button id="btn-hud" title="Hide or show panels (H)">HUD</button>
+</div>
+
+<aside id="left" class="panel glass">
+  <div class="brand"><b>TAU</b> cafeteria · ceiling</div>
+  <div class="sub" id="subtitle"></div>
+
+  <section>
+    <h2>Render mode</h2>
+    <div class="body">
+      <div class="g2" id="modes">
+        <button class="mode on" data-mode="dvr">Volume<small>lit emission–absorption</small></button>
+        <button class="mode" data-mode="iso">Surface<small>shaded iso-surface, cut caps</small></button>
+        <button class="mode" data-mode="mip">Max projection<small>brightest voxel per ray</small></button>
+        <button class="mode" data-mode="cubes">Voxels<small>blocks above threshold</small></button>
+      </div>
+      <div class="note" id="modenote"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Threshold <span class="hint">keys [ ] · drag histogram</span></h2>
+    <div class="body">
+      <div class="thr">
+        <div class="thr-head"><label for="thr-num">show ρ ≥</label><input type="number" id="thr-num" step="0.0005" min="0"><span class="u">1/m</span></div>
+        <input type="range" id="t-iso" min="0" max="1" step="0.0005" aria-label="threshold">
+        <div class="thr-sub"><span id="thr-min"></span><span id="thr-rel"></span><span id="thr-max"></span></div>
+        <div class="thr-btns">
+          <button id="thr-d2" title="×0.8 (Shift+[)">−20%</button><button id="thr-d1" title="×0.95 ([)">−5%</button>
+          <button id="thr-reset" title="The run's suggested threshold">suggested</button>
+          <button id="thr-u1" title="×1.05 (])">+5%</button><button id="thr-u2" title="×1.25 (Shift+])">+25%</button>
+        </div>
+        <canvas class="chart" id="ch-hist" height="64" style="margin-top:8px" aria-label="histogram of voxel values; drag to set the threshold"></canvas>
+        <div id="thr-count"></div>
+      </div>
+      <label class="row dim" style="margin-top:8px"><input type="checkbox" id="thr-link" checked>volume window starts at the threshold</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Voxel blocks <span class="hint">Voxels mode</span></h2>
+    <div class="body">
+      <div class="ctl"><label for="c-size">block size</label><span class="v" id="c-size-v"></span><input type="range" id="c-size" min="0.15" max="1" step="0.01" value="0.9"></div>
+      <div class="ctl"><label>voxel grid</label><span class="v" id="c-grid-v"></span></div>
+      <div class="g4" id="c-merge" style="grid-template-columns:repeat(7,1fr)">
+        <button data-v="4" title="merge 4×4×4">80</button><button data-v="3" title="merge 3×3×3">60</button><button data-v="2" title="merge 2×2×2">40</button><button data-v="1" class="on" title="solved voxels">20</button><button data-v="-2" title="trilinear 2× finer">10</button><button data-v="-3" title="trilinear 3× finer">6.7</button><button data-v="-4" title="trilinear 4× finer">5</button>
+      </div>
+      <div class="ctl"><label for="c-op">opacity</label><span class="v" id="c-op-v"></span><input type="range" id="c-op" min="0.1" max="1" step="0.01" value="0.8"></div>
+      <div class="note">Block size shrinks each drawn block inside its cell so the ones behind show through. Voxel grid in cm: 20 is the solved grid; 40–80 average b×b×b solved voxels; 10, 6.7 and 5 draw the trilinearly interpolated field on a finer grid. Finer grids are display only and add no information; each sub-block is hidden with its parent voxel's gates.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Transfer <span class="hint">opacity density, 1/m</span></h2>
+    <div class="body">
+      <div class="ctl"><label for="t-lo">window low</label><span class="v" id="t-lo-v"></span><input type="range" id="t-lo" min="0" max="1" step="0.001"></div>
+      <div class="ctl"><label for="t-hi">window high</label><span class="v" id="t-hi-v"></span><input type="range" id="t-hi" min="0" max="1" step="0.001"></div>
+      <div class="ctl"><label for="t-dens">density</label><span class="v" id="t-dens-v"></span><input type="range" id="t-dens" min="0.2" max="6" step="0.05" value="2.4"></div>
+      <div class="ctl" style="margin-top:8px"><label for="colorby">colour by</label><span></span></div>
+      <select id="colorby">
+        <option value="0">opacity density ρ [1/m]</option>
+        <option value="4">height z [m]</option>
+        <option value="1">bootstrap SNR ρ/σ</option>
+        <option value="2">bootstrap σ [1/m]</option>
+        <option value="5">relative error σ/ρ</option>
+        <option value="3">number of views</option>
+      </select>
+      <div class="lutsel" id="luts"></div>
+      <label class="row dim" style="margin-top:8px"><input type="checkbox" id="lit" checked>gradient lighting</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Support gates</h2>
+    <div class="body">
+      <div class="ctl"><label for="g-views">min. views</label><span class="v" id="g-views-v"></span><input type="range" id="g-views" min="0" max="2" step="1" value="2"></div>
+      <div class="ctl"><label for="g-snr">min. SNR</label><span class="v" id="g-snr-v"></span><input type="range" id="g-snr" min="0" max="10" step="0.5" value="0"></div>
+      <div class="ctl"><label for="g-sig">max. bootstrap σ</label><span class="v" id="g-sig-v"></span><input type="range" id="g-sig" min="0" max="0.05" step="0.0005" value="0"></div>
+      <div class="ctl"><label for="g-rays">min. rays through voxel</label><span class="v" id="g-rays-v"></span><input type="range" id="g-rays" min="0" max="30" step="1" value="0"></div>
+      <div class="note">Voxels that fail a gate are skipped in every mode and hatched on sections. Hidden voxels are unconstrained, not empty. The production solve keeps two-view voxels only; voxels crossed by one or two rays are where the solver parks a ray's noise.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Crop box <span class="hint">metres</span></h2>
+    <div class="body">
+      <div class="clipgrid" id="clipgrid"></div>
+      <div class="g3" style="margin-top:8px">
+        <button id="crop-ceiling" title="The run's suggested ceiling box">Ceiling</button>
+        <button id="crop-overlap" title="The region both positions see">Overlap</button>
+        <button id="crop-full">Full grid</button>
+      </div>
+      <label class="row" style="margin-top:10px"><input type="checkbox" id="pl-on">oblique cut plane</label>
+      <div class="ctl"><label for="pl-az">azimuth</label><span class="v" id="pl-az-v"></span><input type="range" id="pl-az" min="0" max="360" step="1" value="90"></div>
+      <div class="ctl"><label for="pl-tilt">elevation</label><span class="v" id="pl-tilt-v"></span><input type="range" id="pl-tilt" min="-90" max="90" step="1" value="0"></div>
+      <div class="ctl"><label for="pl-off">offset from crop centre</label><span class="v" id="pl-off-v"></span><input type="range" id="pl-off" min="-8" max="8" step="0.05" value="0"></div>
+      <div class="g2" style="margin-top:6px"><button id="pl-flip">Flip kept side</button><button id="pl-show">Plane outline</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Section planes</h2>
+    <div class="body">
+      <label class="row"><input type="checkbox" id="sl-z"><span class="sw" style="background:#7ee8d8"></span>horizontal, z</label>
+      <input type="range" id="sl-z-p" min="0" max="1" step="0.001">
+      <label class="row"><input type="checkbox" id="sl-x"><span class="sw" style="background:#9ec9ff"></span>across beams, x</label>
+      <input type="range" id="sl-x-p" min="0" max="1" step="0.001">
+      <label class="row"><input type="checkbox" id="sl-y"><span class="sw" style="background:#ffd59e"></span>along beams, y</label>
+      <input type="range" id="sl-y-p" min="0" max="1" step="0.001">
+      <div class="ctl"><label for="vol-fade">volume behind sections</label><span class="v" id="vol-fade-v"></span><input type="range" id="vol-fade" min="0" max="1" step="0.01" value="1"></div>
+      <div class="note">Sections show the raw voxel field with contours at 1× and 2× the threshold.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Overlays</h2>
+    <div class="body">
+      <label class="row"><input type="checkbox" id="ov-det" checked><span class="sw" style="background:var(--pos0)"></span>detector positions</label>
+      <label class="row"><input type="checkbox" id="ov-fov"><span class="sw" style="background:linear-gradient(90deg,var(--pos0),var(--pos1))"></span>fields of view</label>
+      <div class="indent">
+        <div class="g3" id="fovmode">
+          <button data-v="p0">pos0</button><button data-v="p1">pos1</button><button data-v="overlap" class="on">Overlap</button>
+        </div>
+        <div class="ctl"><label for="fov-gain">glow</label><span class="v" id="fov-gain-v"></span><input type="range" id="fov-gain" min="0" max="1" step="0.01" value="0.5"></div>
+      </div>
+      <label class="row"><input type="checkbox" id="ov-beams"><span class="sw" style="background:var(--beam)"></span>fitted beams</label>
+      <div class="indent"><select id="beammodel"></select>
+        <div class="ctl"><label for="beam-n">beams shown, from the middle</label><span class="v" id="beam-n-v"></span><input type="range" id="beam-n" min="1" max="8" step="1" value="4"></div>
+        <div class="ctl"><label for="beam-shift">shift the window</label><span class="v" id="beam-shift-v"></span><input type="range" id="beam-shift" min="-4" max="4" step="1" value="0"></div>
+      </div>
+      <label class="row"><input type="checkbox" id="ov-grid" checked><span class="sw" style="background:#2b5a5f"></span>tracker-plane grid</label>
+      <label class="row"><input type="checkbox" id="ov-crop"><span class="sw" style="background:#2dd4bf"></span>crop box outline</label>
+      <label class="row"><input type="checkbox" id="ov-gridbox"><span class="sw" style="background:#55707a"></span>reconstruction grid outline</label>
+      <label class="row"><input type="checkbox" id="ov-labels" checked><span class="sw" style="background:#cfe"></span>labels and axes</label>
+    </div>
+  </section>
+
+  <section class="folded">
+    <h2>Render</h2>
+    <div class="body">
+      <div class="ctl"><label for="r-quality">ray step</label><span class="v" id="r-quality-v"></span><input type="range" id="r-quality" min="0.15" max="0.8" step="0.05" value="0.35"></div>
+      <div class="ctl"><label for="r-bloom">bloom</label><span class="v" id="r-bloom-v"></span><input type="range" id="r-bloom" min="0" max="1.2" step="0.02" value="0.35"></div>
+      <div class="ctl"><label for="r-exp">exposure</label><span class="v" id="r-exp-v"></span><input type="range" id="r-exp" min="0.5" max="2" step="0.05" value="1.05"></div>
+      <label class="row dim"><input type="checkbox" id="r-vig" checked>vignette</label>
+      <label class="row dim"><input type="checkbox" id="r-spin">slow orbit</label>
+      <div class="ctl" style="margin-top:10px"><label>saved views</label><span></span></div>
+      <div class="inl"><input type="text" id="view-name" placeholder="name this view" aria-label="view name"><button id="view-save">Save</button><button id="frame-all" title="Fit the crop box (F)">Frame</button></div>
+      <div class="views" id="views"></div>
+      <div class="note">Keys: <kbd>1</kbd>–<kbd>5</kbd> views, <kbd>M</kbd> mode, <kbd>H</kbd> panels, <kbd>S</kbd> screenshot, <kbd>[</kbd> <kbd>]</kbd> threshold, <kbd>?</kbd> all keys.</div>
+    </div>
+  </section>
+</aside>
+
+<div id="colorbar" class="glass"><div class="t"><b id="cb-name"></b><span id="cb-unit"></span></div><div class="bar" id="cb-bar"></div><div class="ticks" id="cb-ticks"></div></div>
+<div id="scale"><div class="bar" id="scale-bar"></div><div id="scale-text"></div></div>
+<div id="hud" class="glass"><span class="k">cursor</span> <span id="hud-text">—</span></div>
+<div id="loading"><div class="spin"></div><div id="loadmsg">loading three.js 0.169 and the reconstruction…</div></div>
+<div id="err"></div>
+<div id="help" role="dialog" aria-label="Keyboard shortcuts"><div class="card glass">
+  <h2 style="cursor:default">Keyboard and mouse</h2>
+  <table>
+    <tr><td>drag · right-drag · wheel</td><td>orbit · pan · zoom</td></tr>
+    <tr><td>hover</td><td>position, ρ ± σ, SNR and views of the voxel under the cursor</td></tr>
+    <tr><td>[ ] · Shift+[ ]</td><td>threshold −5% / +5% · −20% / +25%</td></tr>
+    <tr><td>drag on histogram</td><td>set the threshold</td></tr>
+    <tr><td>M</td><td>next render mode</td></tr>
+    <tr><td>1 – 5</td><td>overview · along beams · across · plan · pos0 view</td></tr>
+    <tr><td>F</td><td>frame the crop box</td></tr>
+    <tr><td>H · S</td><td>hide panels · screenshot</td></tr>
+    <tr><td>?</td><td>this card</td></tr>
+  </table>
+</div></div>
+
+<script id="run-data" type="application/json">/*__RUN__*/null</script>
+<script>
+setTimeout(function () {
+  if (!window.__STUDIO__) {
+    var m = document.getElementById('loadmsg'); m.style.color = '#ff6b78';
+    m.textContent = 'three.js could not be loaded from unpkg.com. The data is embedded; only the library needs internet access.';
+  }
+}, 15000);
+window.addEventListener('error', function (e) {
+  var el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Error: ' + (e.message || e);
+});
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+window.__STUDIO__ = true;
+
+// ================================================================ data
+const RUN = JSON.parse(document.getElementById('run-data').textContent);
+if (!RUN) throw new Error('no run embedded: build this page with build.py');
+const meta = RUN.meta;
+const dec = (b64, T) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer); };
+const VOL = dec(RUN.volume, Float32Array), SIG = dec(RUN.sigma, Float32Array);
+const SNRH = dec(RUN.snr, Uint16Array), VIEWS = dec(RUN.views, Uint8Array), RAYS = dec(RUN.rays, Uint16Array);
+const [NX, NY, NZ] = meta.shape, SP = meta.spacing_m, O = meta.origin_m;
+const N = NX * NY * NZ;
+const SNR = new Float32Array(N); for (let i = 0; i < N; i++) SNR[i] = THREE.DataUtils.fromHalfFloat(SNRH[i]);
+const BMIN = new THREE.Vector3(O[0], O[1], O[2]);
+const BMAX = new THREE.Vector3(O[0] + NX * SP, O[1] + NY * SP, O[2] + NZ * SP);
+const idx = (i, j, k) => i + NX * (j + NY * k);
+const VMAX = meta.value_range[1];
+const ISO0 = meta.suggested_iso[0];
+const DETS = meta.detectors, GEO = meta.detector_geometry;
+const TANA = GEO.active_width_m / GEO.layer_gap_m, HALF = GEO.active_width_m / 2;
+
+// ================================================================ renderer
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(location.hash === '#draft' ? 0.5 : Math.min(devicePixelRatio, 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05080b);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 400);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.screenSpacePanning = true;
+controls.autoRotateSpeed = 0.4;
+
+const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.55, 0.72);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ================================================================ colour maps
+const LUTS = {
+  inferno: ['#000004','#1f0c48','#550f6d','#88226a','#ba3655','#e35933','#f98e09','#f8c932','#fcffa4'],
+  magma:   ['#000004','#1c1044','#4f127b','#812581','#b5367a','#e55964','#fb8761','#fec287','#fcfdbf'],
+  viridis: ['#440154','#472d7b','#3b528b','#2c728e','#21918c','#28ae80','#5ec962','#addc30','#fde725'],
+  cividis: ['#00224e','#123570','#3b496c','#575d6d','#707173','#8a8678','#a59c74','#c3b369','#fee838'],
+  turbo:   ['#30123b','#4662d7','#36aaf9','#1ae4b6','#72fe5e','#c8ef34','#faba39','#f66b19','#7a0403'],
+  glacier: ['#04121a','#0b2a3c','#114a63','#13708a','#1f98a8','#4cbfbe','#8adcce','#c9f0e3','#f4fffb'],
+};
+function lutBytes(stops) {
+  const out = new Uint8Array(256 * 4), c = stops.map((h) => new THREE.Color(h));
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255 * (c.length - 1), k = Math.min(c.length - 2, Math.floor(t)), f = t - k;
+    // THREE.Color stores linear values; write sRGB bytes, the texture decodes them.
+    const a = c[k].clone().lerp(c[k + 1], f).convertLinearToSRGB();
+    out.set([a.r * 255, a.g * 255, a.b * 255, 255], i * 4);
+  }
+  return out;
+}
+// Maps start this far in so the faintest voxels still read against the dark stage.
+const LUT_FLOOR = 0.3;
+const lutTex = new THREE.DataTexture(new Uint8Array(1024), 256, 1, THREE.RGBAFormat);
+lutTex.colorSpace = THREE.SRGBColorSpace; lutTex.magFilter = lutTex.minFilter = THREE.LinearFilter;
+lutTex.wrapS = THREE.ClampToEdgeWrapping;
+
+// ================================================================ 3D texture
+const texData = new Uint16Array(N * 4);
+for (let i = 0; i < N; i++) {
+  texData[4 * i] = THREE.DataUtils.toHalfFloat(VOL[i]);
+  texData[4 * i + 1] = THREE.DataUtils.toHalfFloat(SIG[i]);
+  texData[4 * i + 2] = SNRH[i];
+  texData[4 * i + 3] = THREE.DataUtils.toHalfFloat(VIEWS[i]);
+}
+const raysHalf = new Uint16Array(N); for (let i = 0; i < N; i++) raysHalf[i] = THREE.DataUtils.toHalfFloat(RAYS[i]);
+const raysTex = new THREE.Data3DTexture(raysHalf, NX, NY, NZ);
+raysTex.format = THREE.RedFormat; raysTex.type = THREE.HalfFloatType;
+raysTex.minFilter = raysTex.magFilter = THREE.NearestFilter; raysTex.unpackAlignment = 1; raysTex.needsUpdate = true;
+const volTex = new THREE.Data3DTexture(texData, NX, NY, NZ);
+volTex.format = THREE.RGBAFormat; volTex.type = THREE.HalfFloatType;
+volTex.minFilter = volTex.magFilter = THREE.LinearFilter;
+volTex.unpackAlignment = 1; volTex.needsUpdate = true;
+
+// ================================================================ state
+const S = {
+  mode: 'dvr', lut: 'inferno', colorBy: 0, lit: true,
+  lo: ISO0, hi: Math.min(VMAX, ISO0 * 8), iso: ISO0, density: 2.4,
+  minViews: 2, minSnr: 0, maxSig: 0, minRays: 0, step: 0.35, volFade: 1,
+  plane: { on: false, az: 90, tilt: 0, off: 0, flip: false },
+  cube: { size: 0.9, merge: 1, opacity: 0.8 }, linkWindow: true,
+  clipMin: BMIN.clone(), clipMax: BMAX.clone(),
+  fovMode: 'overlap', fovGain: 0.5, beamN: 4, beamShift: 0, beamModel: meta.beam_model_default || 'matched',
+  pin: null, hover: null,
+};
+const COLORBY = {
+  0: { name: 'opacity density ρ', unit: '1/m', range: () => [S.lo, S.hi] },
+  1: { name: 'bootstrap SNR ρ/σ', unit: '', range: () => [0, 20] },
+  2: { name: 'bootstrap σ', unit: '1/m', range: () => [0, Math.max(S.hi * 0.5, 1e-3)] },
+  3: { name: 'number of views', unit: '', range: () => [0, 2] },
+  4: { name: 'height z', unit: 'm', range: () => [S.clipMin.z, S.clipMax.z] },
+  5: { name: 'relative error σ/ρ', unit: '', range: () => [0, 1] },
+};
+
+// ================================================================ shared GLSL
+const GLSL_COMMON = `
+precision highp float; precision highp sampler3D;
+uniform sampler3D uVol; uniform sampler2D uLut;
+uniform vec3 uBMin, uBMax, uCMin, uCMax;
+uniform float uLo, uHi, uIso, uMinViews, uMinSnr, uMaxSig, uMinRays;
+uniform sampler3D uRays; uniform vec4 uPlane; uniform bool uPlaneOn;
+uniform int uColorBy; uniform vec2 uCRange; uniform float uLutFloor;
+vec3 toTex(vec3 p){ return (p - uBMin) / (uBMax - uBMin); }
+vec4 V(vec3 p){ return texture(uVol, toTex(p)); }
+bool gated(vec4 s, vec3 p){
+  return s.a < uMinViews - 0.5 || (uMinSnr > 0.0 && s.b < uMinSnr) || (uMaxSig > 0.0 && s.g > uMaxSig)
+    || (uMinRays > 0.0 && texture(uRays, toTex(p)).r < uMinRays - 0.5) || (uPlaneOn && dot(uPlane.xyz, p) > uPlane.w);
+}
+float field(vec4 s, vec3 p){
+  if(uColorBy == 1) return s.b; if(uColorBy == 2) return s.g; if(uColorBy == 3) return s.a;
+  if(uColorBy == 4) return p.z; if(uColorBy == 5) return s.g / max(s.r, 1e-4);
+  return s.r;
+}
+vec3 lut(float x){ float u = clamp((x - uCRange.x) / max(uCRange.y - uCRange.x, 1e-6), 0.0, 1.0); u = uLutFloor + (1.0 - uLutFloor) * u; return texture(uLut, vec2(0.002 + 0.996*u, 0.5)).rgb; }
+bool inBox(vec3 p){ return all(greaterThanEqual(p, uCMin)) && all(lessThanEqual(p, uCMax)); }
+`;
+const commonUniforms = () => ({
+  uVol: { value: volTex }, uLut: { value: lutTex },
+  uBMin: { value: BMIN }, uBMax: { value: BMAX }, uCMin: { value: S.clipMin }, uCMax: { value: S.clipMax },
+  uLo: { value: 0 }, uHi: { value: 1 }, uIso: { value: 0 }, uMinViews: { value: 0 }, uMinSnr: { value: 0 }, uMaxSig: { value: 0 }, uMinRays: { value: 0 },
+  uRays: { value: raysTex }, uPlane: { value: new THREE.Vector4(1, 0, 0, 1e9) }, uPlaneOn: { value: false },
+  uColorBy: { value: 0 }, uCRange: { value: new THREE.Vector2(0, 1) }, uLutFloor: { value: LUT_FLOOR },
+});
+const sharedMats = [];
+
+// ================================================================ volume raymarcher
+const VOL_FS = GLSL_COMMON + `
+uniform int uMode; uniform float uDensity, uStep, uFade, uTime; uniform bool uLit;
+uniform mat4 uViewProj; uniform vec3 uLight;
+varying vec3 vWorld;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 gradN(vec3 p){
+  float h = ${SP.toFixed(4)} * 0.75;
+  vec3 g = vec3(V(p+vec3(h,0,0)).r - V(p-vec3(h,0,0)).r, V(p+vec3(0,h,0)).r - V(p-vec3(0,h,0)).r, V(p+vec3(0,0,h)).r - V(p-vec3(0,0,h)).r);
+  float l = length(g); return l > 1e-6 ? -g / l : vec3(0.0);
+}
+vec3 shade(vec3 c, vec3 n, vec3 rd, float ao, float rimK){
+  if(dot(n, n) < 0.5) return c * 0.85;
+  vec3 L = normalize(uLight), H = normalize(L - rd);
+  float dif = max(dot(n, L), 0.0), back = max(dot(n, -L), 0.0) * 0.25;
+  float spec = pow(max(dot(n, H), 0.0), 48.0) * 0.45;
+  float hemi = 0.5 + 0.5 * n.z;
+  float rim = pow(1.0 - abs(dot(n, -rd)), 3.0);
+  vec3 amb = mix(vec3(0.10, 0.12, 0.14), vec3(0.30, 0.34, 0.38), hemi);
+  return c * (amb + 0.85 * dif + back) * ao + spec * mix(vec3(1.0), c, 0.5) + rimK * rim * vec3(0.18, 0.55, 0.50);
+}
+void main(){
+  gl_FragDepth = gl_FragCoord.z;
+  vec3 ro = cameraPosition, rd = normalize(vWorld - cameraPosition);
+  vec3 inv = 1.0 / ((step(0.0, rd) * 2.0 - 1.0) * max(abs(rd), vec3(1e-6)));
+  vec3 lo = max(uCMin, uBMin), hi = min(uCMax, uBMax);
+  vec3 t0v = (lo - ro) * inv, t1v = (hi - ro) * inv;
+  vec3 tn = min(t0v, t1v), tf = max(t0v, t1v);
+  float t0 = max(max(max(tn.x, tn.y), tn.z), 0.0), t1 = min(min(tf.x, tf.y), tf.z);
+  if(t1 <= t0) discard;
+  float st = uStep * ${SP.toFixed(4)};
+  float t = t0 + st * hash(gl_FragCoord.xy + fract(uTime));
+  vec4 acc = vec4(0.0);
+  if(uMode == 0){                         // emission-absorption
+    for(int i = 0; i < 1400; i++){
+      if(t > t1 || acc.a > 0.985) break;
+      vec3 p = ro + rd * t; vec4 s = V(p);
+      if(!gated(s, p)){
+        float x = (s.r - uLo) / max(uHi - uLo, 1e-6);
+        if(x > 0.0){
+          x = min(x, 1.0);
+          float a = 1.0 - exp(-uDensity * pow(x, 1.3) * st * 9.0);
+          vec3 c = lut(field(s, p));
+          if(uLit) c = shade(c, gradN(p), rd, 1.0, 0.0);
+          acc.rgb += (1.0 - acc.a) * a * c; acc.a += (1.0 - acc.a) * a;
+        }
+      }
+      t += st;
+    }
+    gl_FragColor = vec4(acc.rgb, acc.a) * uFade;
+  } else if(uMode == 1){                  // first-hit surface
+    bool hit = false; vec3 p; vec4 s;
+    for(int i = 0; i < 1400; i++){
+      if(t > t1) break;
+      p = ro + rd * t; s = V(p);
+      if(s.r >= uIso && !gated(s, p)){ hit = true; break; }
+      t += st;
+    }
+    if(!hit) discard;
+    bool cap = t - t0 < st * 1.01;          // solid already at the crop face: a cut
+    float a = t - st, b = t;
+    if(!cap){ for(int k = 0; k < 6; k++){ float m = 0.5*(a+b); if(V(ro+rd*m).r >= uIso) b = m; else a = m; } p = ro + rd * b; s = V(p); }
+    vec3 n = cap ? -rd : gradN(p);
+    float ao = 1.0;
+    if(!cap){ float occ = 0.0; for(int k = 1; k <= 4; k++){ float d = float(k) * ${SP.toFixed(4)} * 0.9; occ += step(uIso, V(p + n * d).r) / float(k); } ao = 1.0 - 0.32 * occ; }
+    vec3 c = lut(field(s, p));
+    vec3 col = cap ? c * 0.78 + vec3(0.03) : shade(c, n, rd, ao, 0.35);
+    vec4 clip = uViewProj * vec4(p, 1.0);
+    gl_FragDepth = clamp(0.5 * clip.z / clip.w + 0.5, 0.0, 1.0);
+    gl_FragColor = vec4(col, 1.0);
+  } else {                                // maximum intensity projection
+    float best = -1.0; vec3 bp = ro; vec4 bs = vec4(0.0);
+    for(int i = 0; i < 1400; i++){
+      if(t > t1) break;
+      vec3 p = ro + rd * t; vec4 s = V(p);
+      if(!gated(s, p) && s.r > best){ best = s.r; bp = p; bs = s; }
+      t += st;
+    }
+    float x = clamp((best - uLo) / max(uHi - uLo, 1e-6), 0.0, 1.0);
+    if(x <= 0.0) discard;
+    float a = sqrt(x);
+    gl_FragColor = vec4(lut(field(bs, bp)) * a, a) * uFade;
+  }
+}`;
+const VOL_VS = `varying vec3 vWorld; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const volMat = new THREE.ShaderMaterial({
+  uniforms: { ...commonUniforms(), uMode: { value: 0 }, uDensity: { value: 1 }, uStep: { value: 0.35 }, uFade: { value: 1 },
+    uTime: { value: 0 }, uLit: { value: true }, uViewProj: { value: new THREE.Matrix4() }, uLight: { value: new THREE.Vector3(-0.4, -0.6, -0.7) } },
+  vertexShader: VOL_VS, fragmentShader: VOL_FS, transparent: true, depthWrite: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+});
+sharedMats.push(volMat);
+const volMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), volMat);
+volMesh.renderOrder = 10; volMesh.frustumCulled = false;
+scene.add(volMesh);
+
+// ================================================================ voxel blocks
+const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+const cubeMat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });
+let cubes = null;
+const keyLight = new THREE.DirectionalLight(0xffffff, 3.2); keyLight.position.set(-6, -9, -4); scene.add(keyLight);
+const fill = new THREE.HemisphereLight(0xcfe8ff, 0x2a2018, 2.2); fill.position.set(0, 0, 1); scene.add(fill);
+const lutCPU = {};
+function lutSample(name, u) {
+  if (!lutCPU[name]) lutCPU[name] = lutBytes(LUTS[name]);
+  u = LUT_FLOOR + (1 - LUT_FLOOR) * Math.max(0, Math.min(1, u));
+  const b = lutCPU[name], i = Math.round(u * 255) * 4;
+  return new THREE.Color().setRGB(b[i] / 255, b[i + 1] / 255, b[i + 2] / 255, THREE.SRGBColorSpace);
+}
+function voxelField(i, x, y, z) {
+  switch (S.colorBy) {
+    case 1: return SNR[i]; case 2: return SIG[i]; case 3: return VIEWS[i];
+    case 4: return z; case 5: return SIG[i] / Math.max(VOL[i], 1e-4); default: return VOL[i];
+  }
+}
+function planeVec() {
+  const az = S.plane.az * Math.PI / 180, el = S.plane.tilt * Math.PI / 180, sg = S.plane.flip ? -1 : 1;
+  const n = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)).multiplyScalar(sg);
+  const c = S.clipMin.clone().add(S.clipMax).multiplyScalar(0.5);
+  return new THREE.Vector4(n.x, n.y, n.z, n.dot(c) + sg * S.plane.off);
+}
+let planeCache = planeVec();
+function passes(i) {
+  if (VIEWS[i] < S.minViews || (S.minSnr > 0 && SNR[i] < S.minSnr) || (S.maxSig > 0 && SIG[i] > S.maxSig) || (S.minRays > 0 && RAYS[i] < S.minRays)) return false;
+  if (!S.plane.on) return true;
+  const x = O[0] + (i % NX + 0.5) * SP, y = O[1] + (Math.floor(i / NX) % NY + 0.5) * SP, z = O[2] + (Math.floor(i / (NX * NY)) + 0.5) * SP;
+  return planeCache.x * x + planeCache.y * y + planeCache.z * z <= planeCache.w;
+}
+// Upper bound of every trilinear sample inside a voxel: the max over its 3×3×3 neighbourhood.
+let nbMax = null;
+function neighbourhoodMax() {
+  const out = new Float32Array(N);
+  for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    let m = -Infinity;
+    for (let c = Math.max(0, k - 1); c <= Math.min(NZ - 1, k + 1); c++) for (let b = Math.max(0, j - 1); b <= Math.min(NY - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(NX - 1, i + 1); a++) m = Math.max(m, VOL[idx(a, b, c)]);
+    out[idx(i, j, k)] = m;
+  }
+  return out;
+}
+// Trilinear ρ at voxel coordinate (u, v, w) (voxel k spans [k, k+1)), clamped to the edge centres.
+function trilinear(u, v, w) {
+  const q = [u - 0.5, v - 0.5, w - 0.5], n = [NX, NY, NZ], lo = [0, 0, 0], hi = [0, 0, 0], f = [0, 0, 0];
+  for (let a = 0; a < 3; a++) { const fl = Math.floor(q[a]); f[a] = q[a] - fl; lo[a] = Math.min(n[a] - 1, Math.max(0, fl)); hi[a] = Math.min(n[a] - 1, Math.max(0, fl + 1)); }
+  const at = (x, y, z) => VOL[idx(x, y, z)], L = (p0, p1, t) => p0 + (p1 - p0) * t;
+  const x0 = L(at(lo[0], lo[1], lo[2]), at(hi[0], lo[1], lo[2]), f[0]), x1 = L(at(lo[0], hi[1], lo[2]), at(hi[0], hi[1], lo[2]), f[0]);
+  const x2 = L(at(lo[0], lo[1], hi[2]), at(hi[0], lo[1], hi[2]), f[0]), x3 = L(at(lo[0], hi[1], hi[2]), at(hi[0], hi[1], hi[2]), f[0]);
+  return L(L(x0, x1, f[1]), L(x2, x3, f[1]), f[2]);
+}
+function subdividedBlocks(fct, ia, ib, ja, jb, ka, kb) {
+  if (!nbMax) nbMax = neighbourhoodMax();
+  const out = [], d = SP / fct;
+  for (let k = ka; k < kb; k++) for (let j = ja; j < jb; j++) for (let i = ia; i < ib; i++) {
+    const n = idx(i, j, k);
+    if (nbMax[n] < S.iso || !passes(n)) continue;
+    for (let c = 0; c < fct; c++) for (let b = 0; b < fct; b++) for (let a = 0; a < fct; a++) {
+      const u = i + (a + 0.5) / fct, v = j + (b + 0.5) / fct, w = k + (c + 0.5) / fct;
+      const rho = trilinear(u, v, w);
+      if (rho < S.iso) continue;
+      const z = O[2] + w * SP;
+      out.push([O[0] + u * SP, O[1] + v * SP, z, d, d, d, S.colorBy === 0 ? rho : voxelField(n, 0, 0, z)]);
+    }
+  }
+  return out;
+}
+function buildCubes() {
+  if (cubes) { scene.remove(cubes); cubes.dispose(); cubes = null; }
+  if (S.mode !== 'cubes') return 0;
+  const b = Math.max(1, S.cube.merge);
+  let blocks = [];
+  const [i0, j0, k0] = worldToIdx(S.clipMin, Math.ceil), [i1, j1, k1] = worldToIdx(S.clipMax, Math.floor);
+  const ia = Math.max(0, i0), ja = Math.max(0, j0), ka = Math.max(0, k0), ib = Math.min(NX, i1), jb = Math.min(NY, j1), kb = Math.min(NZ, k1);
+  if (S.cube.merge < 0) blocks = subdividedBlocks(-S.cube.merge, ia, ib, ja, jb, ka, kb);
+  else for (let k = ka; k < kb; k += b) for (let j = ja; j < jb; j += b) for (let i = ia; i < ib; i += b) {
+    // mean over the gated voxels of the b×b×b block (b = 1: the voxel itself)
+    let sv = 0, sf = 0, cnt = 0;
+    for (let dk = 0; dk < b && k + dk < kb; dk++) for (let dj = 0; dj < b && j + dj < jb; dj++) for (let di = 0; di < b && i + di < ib; di++) {
+      const n = idx(i + di, j + dj, k + dk); if (!passes(n)) continue;
+      const z = O[2] + (k + dk + 0.5) * SP;
+      sv += VOL[n]; sf += voxelField(n, 0, 0, z); cnt++;
+    }
+    if (!cnt || sv / cnt < S.iso) continue;
+    const ni = Math.min(b, ib - i), nj = Math.min(b, jb - j), nk = Math.min(b, kb - k);
+    blocks.push([O[0] + (i + ni / 2) * SP, O[1] + (j + nj / 2) * SP, O[2] + (k + nk / 2) * SP, ni * SP, nj * SP, nk * SP, sf / cnt]);
+  }
+  cubeMat.transparent = S.cube.opacity < 0.999; cubeMat.opacity = S.cube.opacity; cubeMat.depthWrite = !cubeMat.transparent;
+  cubeMat.needsUpdate = true;
+  cubes = new THREE.InstancedMesh(cubeGeo, cubeMat, Math.max(1, blocks.length));
+  cubes.count = blocks.length; cubes.renderOrder = 5;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
+  const [c0, c1] = COLORBY[S.colorBy].range(), f = S.cube.size;
+  blocks.forEach(([x, y, z, sx, sy, sz, val], n) => {
+    m.compose(pos.set(x, y, z), q, sc.set(sx * f, sy * f, sz * f)); cubes.setMatrixAt(n, m);
+    cubes.setColorAt(n, lutSample(S.lut, ((S.colorBy === 4 ? z : val) - c0) / Math.max(c1 - c0, 1e-6)));
+  });
+  cubes.instanceMatrix.needsUpdate = true; if (cubes.instanceColor) cubes.instanceColor.needsUpdate = true;
+  scene.add(cubes);
+  return blocks.length;
+}
+function worldToIdx(p, round) { return [round((p.x - O[0]) / SP), round((p.y - O[1]) / SP), round((p.z - O[2]) / SP)]; }
+
+// ================================================================ section planes
+const SLICE_FS = GLSL_COMMON + `
+uniform vec3 uEdge; uniform float uAxisCoord; uniform int uAxis;
+varying vec3 vWorld;
+void main(){
+  vec3 p = vWorld;
+  if(!inBox(p) || any(lessThan(p, uBMin)) || any(greaterThan(p, uBMax))) discard;
+  vec4 s = V(p);
+  vec3 c;
+  if(gated(s, p)){
+    float h = step(0.5, fract(dot(p, vec3(1.0)) * 6.0));
+    c = mix(vec3(0.035, 0.05, 0.06), vec3(0.07, 0.09, 0.1), h);
+  } else {
+    c = lut(field(s, p));
+    float l1 = s.r / uIso, w1 = fwidth(l1);
+    float iso1 = 1.0 - smoothstep(0.0, w1 * 0.9, abs(l1 - 1.0));
+    float iso2 = 1.0 - smoothstep(0.0, w1 * 0.9, abs(l1 - 2.0));
+    c = mix(c, vec3(1.0), 0.35 * iso1); c = mix(c, uEdge, 0.5 * iso2);
+  }
+  // metre grid on the section
+  vec2 q = uAxis == 2 ? p.xy : (uAxis == 0 ? p.yz : p.xz);
+  vec2 d = abs(fract(q + 0.5) - 0.5), fw = fwidth(q);
+  vec2 l = 1.0 - smoothstep(vec2(0.0), fw * 1.2, d);
+  c = mix(c, uEdge, 0.22 * max(l.x, l.y));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const SLICE_VS = VOL_VS;
+const slices = {};
+[['x', 0, '#9ec9ff'], ['y', 1, '#ffd59e'], ['z', 2, '#7ee8d8']].forEach(([key, axis, edge]) => {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { ...commonUniforms(), uEdge: { value: new THREE.Color(edge) }, uAxisCoord: { value: 0 }, uAxis: { value: axis } },
+    vertexShader: SLICE_VS, fragmentShader: SLICE_FS, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  });
+  sharedMats.push(mat);
+  const size = BMAX.clone().sub(BMIN);
+  const geo = axis === 2 ? new THREE.PlaneGeometry(size.x, size.y)
+    : axis === 0 ? new THREE.PlaneGeometry(size.y, size.z).rotateY(Math.PI / 2).rotateX(Math.PI / 2)
+    : new THREE.PlaneGeometry(size.x, size.z).rotateX(Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, mat);
+  const centre = BMIN.clone().add(BMAX).multiplyScalar(0.5); mesh.position.copy(centre);
+  mesh.visible = false; mesh.renderOrder = 2;
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: edge, transparent: true, opacity: 0.9 }));
+  mesh.add(frame);
+  scene.add(mesh);
+  slices[key] = { mesh, axis, mat, frame, pos: 0.5 };
+});
+
+// ================================================================ outlines, grid, labels
+const outlines = new THREE.Group(); scene.add(outlines);
+const gridBox = new THREE.Box3Helper(new THREE.Box3(BMIN, BMAX), new THREE.Color(0x2a3a42)); outlines.add(gridBox);
+const cropBox = new THREE.Box3(S.clipMin.clone(), S.clipMax.clone());
+const cropHelper = new THREE.Box3Helper(cropBox, new THREE.Color(0x2dd4bf)); cropHelper.material.transparent = true; cropHelper.material.opacity = 0.18; outlines.add(cropHelper);
+gridBox.material.transparent = true; gridBox.material.opacity = 0.35;
+gridBox.visible = false; cropHelper.visible = false;
+
+const floorMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { uC: { value: new THREE.Color(0x2dd4bf) } },
+  vertexShader: VOL_VS,
+  fragmentShader: `precision highp float; uniform vec3 uC; varying vec3 vWorld;
+    float line(vec2 q, float s){ vec2 g = abs(fract(q / s - 0.5) - 0.5) * s; vec2 fw = fwidth(q); vec2 l = 1.0 - smoothstep(vec2(0.0), fw * 1.3, g); return max(l.x, l.y); }
+    void main(){ vec2 q = vWorld.xy; float r = length(q - vec2(1.0, 0.0));
+      float fade = 1.0 - smoothstep(4.0, 14.0, r);
+      float a = (0.06 * line(q, 0.5) + 0.2 * line(q, 2.0)) * fade;
+      if(a < 0.004) discard; gl_FragColor = vec4(uC * a * 1.4, a); }`,
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorMat);
+floor.position.set(1, 0, 0); floor.renderOrder = 1; scene.add(floor);
+
+function scaleLabel(s, h) { const k = 1.5 * s.userData.px / h; s.scale.set(k * s.userData.aspect, k, 1); }
+function makeLabel(text, color, pos, px = 12, anchor = [0.5, 0.5]) {
+  const dpr = 3, c = document.createElement('canvas'), g = c.getContext('2d');
+  const font = `500 ${px * dpr}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
+  g.font = font; const w = Math.ceil(g.measureText(text).width) + 12 * dpr, h = Math.ceil(px * dpr * 1.6);
+  c.width = w; c.height = h; g.font = font; g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 4 * dpr; g.fillStyle = color; g.fillText(text, 6 * dpr, h / 2);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false }));
+  sp.userData.aspect = w / h; sp.userData.px = px; sp.center.set(anchor[0], anchor[1]);
+  sp.position.copy(pos); sp.renderOrder = 50; labelSprites.push(sp); scaleLabel(sp, innerHeight); return sp;
+}
+const labelSprites = [];
+const labels = new THREE.Group(); scene.add(labels);
+{
+  const a0 = new THREE.Vector3(BMIN.x, BMIN.y, 0), L = 2;
+  const ax = (dir, col, txt) => {
+    const g = new THREE.BufferGeometry().setFromPoints([a0, a0.clone().addScaledVector(dir, L)]);
+    labels.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: col })));
+    labels.add(makeLabel(txt, col, a0.clone().addScaledVector(dir, L + 0.35), 11));
+  };
+  ax(new THREE.Vector3(1, 0, 0), '#9ec9ff', 'x · across beams');
+  ax(new THREE.Vector3(0, 1, 0), '#ffd59e', 'y · along beams');
+  ax(new THREE.Vector3(0, 0, 1), '#7ee8d8', 'z');
+  for (let z = 2; z <= Math.floor(BMAX.z); z += 2) {
+    const p = new THREE.Vector3(BMIN.x, BMIN.y, z);
+    labels.add(makeLabel(`${z} m`, '#7b919b', p, 10, [1.05, 0.5]));
+    const t = new THREE.BufferGeometry().setFromPoints([p, p.clone().add(new THREE.Vector3(0.25, 0, 0))]);
+    labels.add(new THREE.Line(t, new THREE.LineBasicMaterial({ color: 0x46606a })));
+  }
+  labels.add(makeLabel('z = 0 · tracker plane', '#4f7d7f', new THREE.Vector3(BMAX.x - 1.5, BMIN.y + 0.6, 0.02), 10));
+}
+
+// ================================================================ detectors
+const detGroup = new THREE.Group(); scene.add(detGroup);
+const DCOL = [new THREE.Color('#38bdf8'), new THREE.Color('#f5a524')];
+DETS.forEach((d, k) => {
+  const col = DCOL[k % 2], W = GEO.active_width_m, H = GEO.layer_gap_m;
+  const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); g.rotation.z = (d.az_deg || 0) * Math.PI / 180;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(W, W, H), new THREE.MeshStandardMaterial({ color: 0x0c1418, roughness: 0.4, metalness: 0.3, emissive: col, emissiveIntensity: 0.12 }));
+  box.position.z = H / 2;
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(2.2) }));
+  edges.position.z = H / 2;
+  for (let l = 0; l < 4; l++) {   // the four scintillator planes
+    const plane = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, W * 0.98, 0.012), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(l % 2 ? 1.6 : 2.4) }));
+    plane.position.z = [0.02, 0.06, H - 0.06, H - 0.02][l]; g.add(plane);
+  }
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.36, 64), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(2), transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+  halo.position.z = 0.005; g.add(box, edges, halo);
+  detGroup.add(g);
+  detGroup.add(makeLabel(d.id, k ? '#f5a524' : '#38bdf8', new THREE.Vector3(d.x, d.y, d.z - 0.05), 12, [0.5, 1.4]));
+});
+
+// ================================================================ fields of view
+const ZTOP = BMAX.z;
+const FOV_FS = `precision highp float; varying vec3 vWorld;
+uniform vec4 uD0, uD1; uniform float uT, uHalf, uGain; uniform vec3 uC0, uC1, uCI; uniform vec3 uShow;
+float acc(vec3 p, vec4 d){
+  float h = p.z - d.z; if(h <= 0.0) return 0.0;
+  float ca = cos(d.w), sa = sin(d.w); vec2 r = p.xy - d.xy; r = vec2(ca*r.x + sa*r.y, -sa*r.x + ca*r.y);
+  vec2 q = abs(r); float lim = uHalf + h * uT; if(q.x > lim || q.y > lim) return 0.0;
+  vec2 t = r / h; float sx = max(0.0, 1.0 - abs(t.x)/uT), sy = max(0.0, 1.0 - abs(t.y)/uT);
+  float w = sx * sy * pow(1.0 + dot(t, t), -1.5);
+  float e = min(lim - q.x, lim - q.y);
+  return max(w * w, 0.12 * (1.0 - smoothstep(0.0, 0.10, e)));
+}
+void main(){
+  float w0 = acc(vWorld, uD0), w1 = acc(vWorld, uD1), wi = sqrt(w0 * w1);
+  vec3 c;
+  if(uShow.z > 0.5) c = 0.22 * (uC0 * w0 + uC1 * w1) + 1.35 * uCI * wi;
+  else c = uC0 * w0 * uShow.x + uC1 * w1 * uShow.y;
+  gl_FragColor = vec4(c * uGain, 1.0);
+}`;
+const fovMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uD0: { value: new THREE.Vector4(DETS[0].x, DETS[0].y, DETS[0].z, (DETS[0].az_deg || 0) * Math.PI / 180) },
+    uD1: { value: new THREE.Vector4(DETS[1].x, DETS[1].y, DETS[1].z, (DETS[1].az_deg || 0) * Math.PI / 180) },
+    uT: { value: TANA }, uHalf: { value: HALF }, uGain: { value: 0.05 },
+    uC0: { value: DCOL[0] }, uC1: { value: DCOL[1] }, uCI: { value: new THREE.Color('#f2eeff') }, uShow: { value: new THREE.Vector3(0, 0, 1) },
+  },
+  vertexShader: VOL_VS, fragmentShader: FOV_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+});
+const fovGroup = new THREE.Group(); fovGroup.visible = false; scene.add(fovGroup);
+{
+  const NS = 70, ext = 2 * (HALF + ZTOP * TANA) + 3;
+  const cx = (DETS[0].x + DETS[1].x) / 2, cy = (DETS[0].y + DETS[1].y) / 2;
+  for (let k = 1; k <= NS; k++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(ext, ext), fovMat);
+    m.position.set(cx, cy, ZTOP * k / NS); m.renderOrder = 20; fovGroup.add(m);
+  }
+}
+const fovEdges = { 0: null, 1: null, i: null };
+function frustumEdges(cx, cy, hx0, hy0, z0, hx1, hy1, z1, az, color, op) {
+  const co = Math.cos(az), si = Math.sin(az);
+  const ring = (hx, hy, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => new THREE.Vector3(cx + co * u * hx - si * v * hy, cy + si * u * hx + co * v * hy, z));
+  const lo = ring(hx0, hy0, z0), hi = ring(hx1, hy1, z1), pts = [];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; pts.push(lo[i], hi[i], lo[i], lo[j], hi[i], hi[j]); }
+  return new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: true, opacity: op }));
+}
+DETS.slice(0, 2).forEach((d, k) => {
+  const top = HALF + (ZTOP - d.z) * TANA;
+  fovEdges[k] = frustumEdges(d.x, d.y, HALF, HALF, d.z, top, top, ZTOP, (d.az_deg || 0) * Math.PI / 180, DCOL[k].clone().multiplyScalar(1.6), 0.8);
+  fovGroup.add(fovEdges[k]);
+});
+// Overlap of the two square frusta (azimuths below 0.3 deg are ignored here): a box that opens at zS.
+const ddx = Math.abs(DETS[1].x - DETS[0].x), ddy = Math.abs(DETS[1].y - DETS[0].y);
+const omx = (DETS[0].x + DETS[1].x) / 2, omy = (DETS[0].y + DETS[1].y) / 2;
+const hAt = (z) => HALF + z * TANA;
+const zS = (Math.max(ddx, ddy) / 2 - HALF) / TANA;
+const ovHalf = (z) => [Math.max(0, hAt(z) - ddx / 2), Math.max(0, hAt(z) - ddy / 2)];
+fovEdges.i = frustumEdges(omx, omy, ...ovHalf(zS), zS, ...ovHalf(ZTOP), ZTOP, 0, new THREE.Color('#e9e4ff'), 0.5);
+fovGroup.add(fovEdges.i);
+fovGroup.add(makeLabel(`overlap opens at z ${zS.toFixed(2)} m`, '#e9e4ff', new THREE.Vector3(omx, omy, zS), 10, [-0.05, 0.5]));
+
+// ================================================================ beams
+const beamGroup = new THREE.Group(); beamGroup.visible = false; scene.add(beamGroup);
+function buildBeams() {
+  beamGroup.clear();
+  const model = meta.beam_models && meta.beam_models[S.beamModel];
+  if (!model) return;
+  const col = new THREE.Color('#ffd9a8');
+  // A window of S.beamN beams centred on the middle of the array, moved by S.beamShift.
+  const all = [...model.boxes].sort((a, b) => a.x - b.x), n = Math.min(S.beamN, all.length);
+  const start = Math.max(0, Math.min(all.length - n, Math.floor((all.length - n) / 2) + S.beamShift));
+  const shown = all.slice(start, start + n);
+  const nEl = $('beam-n'), sEl = $('beam-shift');
+  nEl.max = all.length; sEl.min = -Math.floor((all.length - n) / 2); sEl.max = Math.ceil((all.length - n) / 2);
+  $('beam-n-v').textContent = `${n} of ${all.length}`;
+  $('beam-shift-v').textContent = start === Math.floor((all.length - n) / 2) ? 'centred' : `${start - Math.floor((all.length - n) / 2) > 0 ? '+' : ''}${start - Math.floor((all.length - n) / 2)}`;
+  shown.forEach((b) => {
+    const ly = b.y_extent[1] - b.y_extent[0], h = Math.max(b.ztop - b.zbottom, 0.01);
+    const geo = new THREE.BoxGeometry(b.w, ly, h);
+    const fillM = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.035, depthWrite: false }));
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.7 }));
+    const pos = new THREE.Vector3(b.x, (b.y_extent[0] + b.y_extent[1]) / 2, (b.zbottom + b.ztop) / 2);
+    fillM.position.copy(pos); e.position.copy(pos); fillM.renderOrder = 15;
+    beamGroup.add(fillM, e);
+  });
+  const b0 = model.boxes[0];
+  beamGroup.add(makeLabel(`${S.beamModel} beams · bottom ${b0.zbottom.toFixed(2)} m`, '#ffd9a8',
+    new THREE.Vector3(shown[shown.length - 1].x + shown[shown.length - 1].w / 2 + 0.3, b0.y_extent[1], b0.zbottom), 10, [0, 0.5]));
+}
+
+// ================================================================ hover marker
+const hoverCube = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(SP, SP, SP)), new THREE.LineBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.9 }));
+hoverCube.visible = false; scene.add(hoverCube);
+
+// ================================================================ uniforms sync
+function syncUniforms() {
+  const [c0, c1] = COLORBY[S.colorBy].range();
+  for (const m of sharedMats) {
+    const u = m.uniforms;
+    u.uLo.value = S.lo; u.uHi.value = Math.max(S.hi, S.lo + 1e-4); u.uIso.value = S.iso;
+    u.uMinViews.value = S.minViews; u.uMinSnr.value = S.minSnr; u.uMaxSig.value = S.maxSig; u.uMinRays.value = S.minRays;
+    u.uPlaneOn.value = S.plane.on; u.uPlane.value.copy(planeVec());
+    u.uColorBy.value = S.colorBy; u.uCRange.value.set(c0, c1);
+  }
+  const u = volMat.uniforms;
+  u.uMode.value = { dvr: 0, iso: 1, mip: 2, cubes: 0 }[S.mode];
+  u.uDensity.value = S.density; u.uStep.value = S.step; u.uLit.value = S.lit;
+  volMesh.visible = S.mode !== 'cubes';
+  volMat.depthWrite = S.mode === 'iso';
+  volMat.blending = S.mode === 'iso' ? THREE.NormalBlending : THREE.CustomBlending;
+  volMat.transparent = S.mode !== 'iso';
+  if (volMat.userData.mode !== S.mode) { volMat.userData.mode = S.mode; volMat.needsUpdate = true; }
+  const anySlice = Object.values(slices).some((s) => s.mesh.visible);
+  u.uFade.value = anySlice ? S.volFade : 1;
+  cropBox.min.copy(S.clipMin); cropBox.max.copy(S.clipMax);
+}
+function setLut(name) {
+  S.lut = name; lutTex.image.data.set(lutBytes(LUTS[name])); lutTex.needsUpdate = true;
+  document.querySelectorAll('#luts button').forEach((b) => b.classList.toggle('on', b.dataset.lut === name));
+  updateColorbar(); if (S.mode === 'cubes') buildCubes();
+}
+
+// ================================================================ UI wiring
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 3) => (Number.isFinite(v) ? v.toFixed(d) : '—');
+const valueSlider = (u) => VMAX * u * u, sliderValue = (v) => Math.sqrt(Math.max(v, 0) / VMAX);
+const MODE_NOTES = {
+  dvr: 'Each sample emits its colour and absorbs light in proportion to ρ inside the window. Gradient lighting turns density edges into surfaces you can read.',
+  iso: 'Opaque surface where ρ crosses the threshold, refined by bisection and shaded with occlusion. Where the crop cuts through solid material the cut face is drawn flat.',
+  mip: 'Brightest voxel along each ray. Good for finding the strongest features; it gives no depth order.',
+  cubes: 'One block per voxel above the threshold, coloured by the chosen field. Rebuilt when the crop, gates or threshold change.',
+};
+function setMode(m) {
+  S.mode = m;
+  document.querySelectorAll('#modes .mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
+  $('modenote').textContent = MODE_NOTES[m];
+  syncUniforms(); buildCubes();
+}
+$('modes').addEventListener('click', (e) => { const b = e.target.closest('.mode'); if (b) setMode(b.dataset.mode); });
+
+Object.keys(LUTS).forEach((name) => {
+  const b = document.createElement('button'); b.dataset.lut = name; b.title = name; b.setAttribute('aria-label', name + ' colour map');
+  b.style.background = `linear-gradient(90deg,${LUTS[name].join(',')})`;
+  b.addEventListener('click', () => setLut(name)); $('luts').appendChild(b);
+});
+
+let cubeTimer = 0;
+const rebuildCubesSoon = () => { if (S.mode !== 'cubes') return; clearTimeout(cubeTimer); cubeTimer = setTimeout(buildCubes, 60); };
+function bindValue(id, key, { toValue = (x) => x, toSlider = (x) => x, text = (v) => fmt(v), after } = {}) {
+  const el = $(id), out = $(id + '-v');
+  el.value = toSlider(S[key]); out.textContent = text(S[key]);
+  el.addEventListener('input', () => { S[key] = toValue(parseFloat(el.value)); out.textContent = text(S[key]); syncUniforms(); updateColorbar(); drawHistogram(); after && after(); });
+  return (v) => { S[key] = v; el.value = toSlider(v); out.textContent = text(v); };
+}
+bindValue('t-lo', 'lo', { toValue: valueSlider, toSlider: sliderValue, text: (v) => fmt(v, 4), after: () => { if (S.linkWindow) { S.linkWindow = false; $('thr-link').checked = false; } } });
+bindValue('t-hi', 'hi', { toValue: valueSlider, toSlider: sliderValue, text: (v) => fmt(v, 4) });
+// Threshold: log slider from a fifth of the suggested value to the field maximum.
+const THR_MIN = ISO0 / 5, THR_MAX = VMAX;
+const thrToSlider = (v) => Math.log(v / THR_MIN) / Math.log(THR_MAX / THR_MIN), sliderToThr = (u) => THR_MIN * (THR_MAX / THR_MIN) ** u;
+$('thr-min').textContent = fmt(THR_MIN, 4); $('thr-max').textContent = fmt(THR_MAX, 2);
+function setIso(v, from) {
+  v = Math.min(THR_MAX, Math.max(THR_MIN, v));
+  S.iso = v;
+  if (from !== 'slider') $('t-iso').value = thrToSlider(v);
+  if (from !== 'num') $('thr-num').value = v.toFixed(4);
+  $('thr-rel').textContent = `${fmt(v / ISO0, 2)}× suggested`;
+  if (S.linkWindow) { S.lo = v; $('t-lo').value = sliderValue(v); $('t-lo-v').textContent = fmt(v, 4); if (S.hi < v * 1.5) { S.hi = v * 8; $('t-hi').value = sliderValue(S.hi); $('t-hi-v').textContent = fmt(S.hi, 4); } }
+  syncUniforms(); updateColorbar(); drawHistogram(); rebuildCubesSoon(); 
+}
+$('t-iso').addEventListener('input', (e) => setIso(sliderToThr(+e.target.value), 'slider'));
+$('thr-num').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (v > 0) setIso(v, 'num'); });
+$('thr-num').addEventListener('change', () => setIso(S.iso));
+[['thr-d2', 0.8], ['thr-d1', 0.95], ['thr-u1', 1.05], ['thr-u2', 1.25]].forEach(([id, k]) => $(id).addEventListener('click', () => setIso(S.iso * k)));
+$('thr-reset').addEventListener('click', () => setIso(ISO0));
+$('thr-link').addEventListener('change', (e) => { S.linkWindow = e.target.checked; if (S.linkWindow) setIso(S.iso); });
+let histTop = 1, histDrag = false;
+const histSet = (e) => { const c = $('ch-hist'), r = c.getBoundingClientRect(); setIso(Math.max(1e-6, ((e.clientX - r.left - 6) / (r.width - 12)) * histTop)); };
+$('ch-hist').addEventListener('pointerdown', (e) => { histDrag = true; $('ch-hist').setPointerCapture(e.pointerId); histSet(e); });
+$('ch-hist').addEventListener('pointermove', (e) => { if (histDrag) histSet(e); });
+$('ch-hist').addEventListener('pointerup', () => { histDrag = false; });
+
+// voxel blocks
+const cellCm = () => (S.cube.merge > 0 ? SP * S.cube.merge : SP / -S.cube.merge) * 100;
+function updateGridText() {
+  $('c-size-v').textContent = `${Math.round(S.cube.size * 100)}% · ${fmt(S.cube.size * cellCm(), 1)} cm`;
+  $('c-grid-v').textContent = S.cube.merge === 1 ? 'solved 20 cm' : S.cube.merge > 1 ? `${S.cube.merge}³ mean · ${fmt(cellCm(), 0)} cm` : `trilinear · ${fmt(cellCm(), 1)} cm · display only`;
+}
+bindValue('c-size', 'cubeSize', { after: () => { S.cube.size = S.cubeSize; updateGridText(); rebuildCubesSoon(); } });
+S.cubeSize = 0.9; $('c-size').value = 0.9; updateGridText();
+bindValue('c-op', 'cubeOp', { text: (v) => `${Math.round(v * 100)}%`, after: () => { S.cube.opacity = S.cubeOp; rebuildCubesSoon(); } });
+S.cubeOp = 0.8; $('c-op').value = 0.8; $('c-op-v').textContent = '80%';
+$('c-merge').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.cube.merge = +b.dataset.v; document.querySelectorAll('#c-merge button').forEach((x) => x.classList.toggle('on', x === b));
+  updateGridText();
+  if (S.mode !== 'cubes') setMode('cubes'); else buildCubes();
+});
+['c-size', 'c-op'].forEach((id) => $(id).addEventListener('input', () => { if (S.mode !== 'cubes') setMode('cubes'); }));
+
+// extra gates
+bindValue('g-sig', 'maxSig', { text: (v) => (v ? `≤ ${fmt(v, 4)}` : 'off'), after: () => { rebuildCubesSoon(); drawHistogram(); } });
+bindValue('g-rays', 'minRays', { text: (v) => (v ? `≥ ${v}` : 'off'), after: () => { rebuildCubesSoon(); drawHistogram(); } });
+
+// oblique cut plane
+const planeHelper = new THREE.PlaneHelper(new THREE.Plane(), 7, 0x2dd4bf); planeHelper.visible = false;
+planeHelper.material.transparent = true; planeHelper.material.opacity = 0.45; scene.add(planeHelper);
+function refreshPlane() {
+  planeCache = planeVec();
+  planeHelper.plane.set(new THREE.Vector3(planeCache.x, planeCache.y, planeCache.z), -planeCache.w);
+  planeHelper.visible = S.plane.on && S.plane.show === true;
+  syncUniforms(); rebuildCubesSoon(); drawHistogram();
+}
+[['pl-az', 'az', (v) => `${v}°`], ['pl-tilt', 'tilt', (v) => `${v}°`], ['pl-off', 'off', (v) => `${fmt(v, 2)} m`]].forEach(([id, key, txt]) => {
+  const el = $(id); $(id + '-v').textContent = txt(S.plane[key]);
+  el.addEventListener('input', () => { S.plane[key] = +el.value; $(id + '-v').textContent = txt(S.plane[key]); refreshPlane(); });
+});
+$('pl-on').addEventListener('change', (e) => { S.plane.on = e.target.checked; refreshPlane(); });
+$('pl-flip').addEventListener('click', () => { S.plane.flip = !S.plane.flip; refreshPlane(); });
+$('pl-show').addEventListener('click', (e) => { S.plane.show = !S.plane.show; e.target.classList.toggle('on', S.plane.show); refreshPlane(); });
+bindValue('t-dens', 'density', { text: (v) => fmt(v, 2) });
+bindValue('g-views', 'minViews', { text: (v) => (v ? `≥ ${v}` : 'off'), after: () => { rebuildCubesSoon(); drawHistogram(); } });
+bindValue('g-snr', 'minSnr', { text: (v) => (v ? `≥ ${v}` : 'off'), after: () => { rebuildCubesSoon(); drawHistogram(); } });
+bindValue('r-quality', 'step', { text: (v) => `${fmt(v * SP * 100, 1)} cm` });
+bindValue('vol-fade', 'volFade', { text: (v) => `${Math.round(v * 100)}%` });
+$('colorby').addEventListener('change', (e) => { S.colorBy = +e.target.value; syncUniforms(); updateColorbar(); if (S.mode === 'cubes') buildCubes(); });
+$('lit').addEventListener('change', (e) => { S.lit = e.target.checked; syncUniforms(); });
+
+// crop box
+const AXES = ['x', 'y', 'z'];
+const cropInputs = {};
+AXES.forEach((a, ai) => {
+  const g = $('clipgrid');
+  const lab = document.createElement('span'); lab.className = 'ax'; lab.textContent = a; g.appendChild(lab);
+  ['min', 'max'].forEach((side) => {
+    const wrap = document.createElement('div');
+    const r = document.createElement('input'); r.type = 'range'; r.id = `crop-${a}-${side}`;
+    r.min = BMIN.getComponent(ai); r.max = BMAX.getComponent(ai); r.step = SP / 2;
+    r.setAttribute('aria-label', `crop ${a} ${side}`);
+    const v = document.createElement('div'); v.className = 'v';
+    wrap.append(r, v); g.appendChild(wrap);
+    r.addEventListener('input', () => {
+      const val = parseFloat(r.value), vec = side === 'min' ? S.clipMin : S.clipMax, other = side === 'min' ? S.clipMax : S.clipMin;
+      vec.setComponent(ai, side === 'min' ? Math.min(val, other.getComponent(ai) - SP) : Math.max(val, other.getComponent(ai) + SP));
+      refreshCrop(false);
+    });
+    cropInputs[`${a}${side}`] = { r, v, ai, side };
+  });
+});
+function refreshCrop(setSliders = true) {
+  Object.values(cropInputs).forEach(({ r, v, ai, side }) => {
+    const val = (side === 'min' ? S.clipMin : S.clipMax).getComponent(ai);
+    if (setSliders) r.value = val; v.textContent = `${side} ${val.toFixed(2)}`;
+  });
+  planeCache = planeVec(); if (typeof planeHelper !== 'undefined') planeHelper.plane.set(new THREE.Vector3(planeCache.x, planeCache.y, planeCache.z), -planeCache.w);
+  syncUniforms(); placeSlices(); rebuildCubesSoon(); drawHistogram();
+}
+function setCrop(min, max) { S.clipMin.set(...min); S.clipMax.set(...max); S.clipMin.max(BMIN); S.clipMax.min(BMAX); refreshCrop(); }
+const ceilingBox = () => { const c = meta.viewer_clip_m; return c ? [[c[0][0], c[1][0], c[2][0]], [c[0][1], c[1][1], c[2][1]]] : [BMIN.toArray(), BMAX.toArray()]; };
+$('crop-ceiling').addEventListener('click', () => setCrop(...ceilingBox()));
+$('crop-full').addEventListener('click', () => setCrop(BMIN.toArray(), BMAX.toArray()));
+$('crop-overlap').addEventListener('click', () => {
+  const [hx, hy] = ovHalf(ZTOP); setCrop([omx - hx, omy - hy, Math.max(zS, BMIN.z)], [omx + hx, omy + hy, BMAX.z]);
+});
+
+// section planes
+function placeSlices() {
+  Object.entries(slices).forEach(([key, s]) => {
+    const ai = s.axis, lo = S.clipMin.getComponent(ai), hi = S.clipMax.getComponent(ai);
+    const v = lo + s.pos * (hi - lo);
+    s.mesh.position.setComponent(ai, v); s.mat.uniforms.uAxisCoord.value = v;
+    $(`sl-${key}`).parentElement.lastChild.textContent = ` ${key === 'z' ? 'horizontal' : key === 'x' ? 'across beams' : 'along beams'}, ${key} = ${v.toFixed(2)} m`;
+  });
+}
+Object.keys(slices).forEach((key) => {
+  const cb = $(`sl-${key}`), r = $(`sl-${key}-p`);
+  r.value = slices[key].pos;
+  cb.addEventListener('change', () => { slices[key].mesh.visible = cb.checked; syncUniforms(); });
+  r.addEventListener('input', () => { slices[key].pos = parseFloat(r.value); placeSlices(); });
+});
+
+// overlays
+$('ov-det').addEventListener('change', (e) => { detGroup.visible = e.target.checked; });
+$('ov-fov').addEventListener('change', (e) => { fovGroup.visible = e.target.checked; });
+$('ov-beams').addEventListener('change', (e) => { beamGroup.visible = e.target.checked; });
+$('ov-grid').addEventListener('change', (e) => { floor.visible = e.target.checked; });
+$('ov-crop').addEventListener('change', (e) => { cropHelper.visible = e.target.checked; });
+$('ov-gridbox').addEventListener('change', (e) => { gridBox.visible = e.target.checked; });
+$('ov-labels').addEventListener('change', (e) => { labels.visible = e.target.checked; });
+function setFovMode(m) {
+  S.fovMode = m;
+  document.querySelectorAll('#fovmode button').forEach((b) => b.classList.toggle('on', b.dataset.v === m));
+  fovMat.uniforms.uShow.value.set(m === 'p0' ? 1 : 0, m === 'p1' ? 1 : 0, m === 'overlap' ? 1 : 0);
+  fovEdges[0].visible = m !== 'p1'; fovEdges[1].visible = m !== 'p0'; fovEdges.i.visible = m === 'overlap';
+  fovEdges[0].material.opacity = fovEdges[1].material.opacity = m === 'overlap' ? 0.35 : 0.85;
+  fovGroup.children.forEach((c) => { if (c.isSprite) c.visible = m === 'overlap'; });
+}
+$('fovmode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setFovMode(b.dataset.v); });
+bindValue('fov-gain', 'fovGain', { text: (v) => `${Math.round(v * 100)}%`, after: () => { fovMat.uniforms.uGain.value = 0.045 * S.fovGain ** 1.5; } });
+fovMat.uniforms.uGain.value = 0.045 * S.fovGain ** 1.5;
+Object.keys(meta.beam_models || {}).forEach((k) => {
+  const o = document.createElement('option'); o.value = k; o.textContent = k === 'matched' ? 'matched (thin, bottom height)' : k === 'conditional' ? 'conditional (continued-array depth)' : k;
+  $('beammodel').appendChild(o);
+});
+$('beammodel').value = S.beamModel;
+$('beammodel').addEventListener('change', (e) => { S.beamModel = e.target.value; buildBeams(); });
+$('beam-n').addEventListener('input', (e) => { S.beamN = +e.target.value; S.beamShift = 0; $('beam-shift').value = 0; buildBeams(); $('ov-beams').checked = true; beamGroup.visible = true; });
+$('beam-shift').addEventListener('input', (e) => { S.beamShift = +e.target.value; buildBeams(); $('ov-beams').checked = true; beamGroup.visible = true; });
+
+// render
+bindValue('r-bloom', 'bloomS', { text: (v) => fmt(v, 2), after: () => { bloom.strength = S.bloomS; } });
+S.bloomS = 0.35; $('r-bloom').value = 0.35; $('r-bloom-v').textContent = '0.35';
+S.exp = 1.05; $('r-exp').value = 1.05; $('r-exp-v').textContent = '1.05';
+$('r-exp').addEventListener('input', (e) => { renderer.toneMappingExposure = +e.target.value; $('r-exp-v').textContent = fmt(+e.target.value, 2); });
+$('r-vig').addEventListener('change', (e) => { $('vignette').style.display = e.target.checked ? '' : 'none'; });
+$('r-spin').addEventListener('change', (e) => { controls.autoRotate = e.target.checked; });
+document.querySelectorAll('section > h2').forEach((h) => h.addEventListener('click', () => h.parentElement.classList.toggle('folded')));
+$('btn-hud').addEventListener('click', () => document.body.classList.toggle('nohud'));
+$('btn-left').addEventListener('click', () => document.body.classList.toggle('showleft'));
+$('btn-shot').addEventListener('click', screenshot);
+
+// ================================================================ colour bar
+function lutCss(name) {
+  const st = []; for (let i = 0; i <= 8; i++) { const c = lutSample(name, i / 8).convertLinearToSRGB(); st.push(`rgb(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0})`); }
+  return `linear-gradient(90deg,${st.join(',')})`;
+}
+function updateColorbar() {
+  const cb = COLORBY[S.colorBy], [a, b] = cb.range();
+  $('cb-name').textContent = cb.name; $('cb-unit').textContent = cb.unit;
+  $('cb-bar').style.background = lutCss(S.lut);
+  const t = $('cb-ticks'); t.innerHTML = '';
+  for (let i = 0; i <= 4; i++) { const s = document.createElement('span'); const v = a + (b - a) * i / 4; s.textContent = S.colorBy === 3 ? v.toFixed(1) : (Math.abs(b) < 1 ? v.toFixed(3) : v.toFixed(2)); t.appendChild(s); }
+}
+
+// ================================================================ probe
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function sampleAt(p) {
+  const i = Math.floor((p.x - O[0]) / SP), j = Math.floor((p.y - O[1]) / SP), k = Math.floor((p.z - O[2]) / SP);
+  if (i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ) return null;
+  const n = idx(i, j, k);
+  return { i, j, k, n, rho: VOL[n], sig: SIG[n], snr: SNR[n], views: VIEWS[n], rays: RAYS[n],
+    c: new THREE.Vector3(O[0] + (i + 0.5) * SP, O[1] + (j + 0.5) * SP, O[2] + (k + 0.5) * SP) };
+}
+function boxHit(ro, rd, lo, hi) {
+  let t0 = 0, t1 = Infinity;
+  for (let a = 0; a < 3; a++) {
+    const d = rd.getComponent(a), o = ro.getComponent(a);
+    const inv = 1 / (Math.abs(d) < 1e-9 ? 1e-9 : d);
+    let ta = (lo.getComponent(a) - o) * inv, tb = (hi.getComponent(a) - o) * inv;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+  }
+  return t1 > t0 ? [t0, t1] : null;
+}
+function pick(clientX, clientY) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const ro = ray.ray.origin, rd = ray.ray.direction;
+  let best = null;
+  const vis = Object.values(slices).filter((s) => s.mesh.visible).map((s) => s.mesh);
+  const hits = ray.intersectObjects(vis, false).filter((h) => insideCrop(h.point));
+  if (hits.length) best = { t: hits[0].distance, p: hits[0].point.clone(), via: 'section' };
+  const lo = S.clipMin.clone().max(BMIN), hi = S.clipMax.clone().min(BMAX);
+  const span = boxHit(ro, rd, lo, hi);
+  if (span) {
+    const thr = S.iso;
+    const st = SP * 0.25; let maxv = -1, maxp = null;
+    for (let t = span[0]; t <= span[1] && (!best || t < best.t); t += st) {
+      const p = ro.clone().addScaledVector(rd, t), s = sampleAt(p);
+      if (!s || !passes(s.n)) continue;
+      if (S.mode === 'mip') { if (s.rho > maxv) { maxv = s.rho; maxp = p; } continue; }
+      if (s.rho >= thr) { best = { t, p, via: S.mode === 'dvr' ? 'first voxel above window' : 'surface' }; break; }
+    }
+    if (S.mode === 'mip' && maxp && maxv >= S.lo) best = { t: 0, p: maxp, via: 'brightest on ray' };
+  }
+  return best;
+}
+const insideCrop = (p) => p.x >= S.clipMin.x - 1e-6 && p.y >= S.clipMin.y - 1e-6 && p.z >= S.clipMin.z - 1e-6 && p.x <= S.clipMax.x + 1e-6 && p.y <= S.clipMax.y + 1e-6 && p.z <= S.clipMax.z + 1e-6;
+let hoverPending = null;
+canvas.addEventListener('pointermove', (e) => { hoverPending = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerleave', () => { hoverPending = null; hoverCube.visible = false; $('hud-text').textContent = '—'; });
+function doHover() {
+  if (!hoverPending) return;
+  const [x, y] = hoverPending; hoverPending = null;
+  const h = pick(x, y), s = h && sampleAt(h.p);
+  S.hover = s;
+  hoverCube.visible = !!s; if (s) hoverCube.position.copy(s.c);
+  $('hud-text').innerHTML = s
+    ? `x <b>${fmt(s.c.x, 2)}</b> y <b>${fmt(s.c.y, 2)}</b> z <b>${fmt(s.c.z, 2)}</b> m <span class="d">│</span> ρ <b>${fmt(s.rho, 4)}</b> ± ${fmt(s.sig, 4)} 1/m <span class="d">│</span> SNR ${s.snr > 0 ? fmt(s.snr, 1) : '—'} <span class="d">│</span> ${s.views} views`
+    : '—';
+}
+// ================================================================ charts
+const CH = { grid: 'rgba(120,190,200,.10)', axis: '#5d717c', text: '#8ea3ae', line: '#2dd4bf', band: 'rgba(45,212,191,.18)', thr: 'rgba(255,255,255,.55)', beam: 'rgba(255,217,168,.85)', beamBand: 'rgba(255,217,168,.10)', warm: '#f5a524' };
+function chartCtx(id) {
+  const c = $(id), dpr = Math.min(devicePixelRatio, 2), w = c.clientWidth || 300;
+  // The CSS height is read once: assigning c.height below rewrites the attribute in device pixels.
+  const h = +(c.dataset.h || (c.dataset.h = c.getAttribute('height')));
+  c.width = w * dpr; c.height = h * dpr; c.style.height = h + 'px';
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  g.font = '9.5px "IBM Plex Mono", ui-monospace, monospace'; return { g, w, h };
+}
+function drawHistogram() {
+  const { g, w, h } = chartCtx('ch-hist'), P = { l: 6, r: 6, t: 4, b: 14 };
+  const NB = 90, bins = new Float64Array(NB);
+  const [i0, j0, k0] = worldToIdx(S.clipMin, Math.floor), [i1, j1, k1] = worldToIdx(S.clipMax, Math.ceil);
+  let top = Math.max(S.hi, S.iso) * 1.05;
+  for (let k = Math.max(0, k0); k < Math.min(NZ, k1); k++) for (let j = Math.max(0, j0); j < Math.min(NY, j1); j++) for (let i = Math.max(0, i0); i < Math.min(NX, i1); i++) { const n = idx(i, j, k); if (passes(n) && VOL[n] > top) top = VOL[n] * 1.02; }
+  for (let k = Math.max(0, k0); k < Math.min(NZ, k1); k++) for (let j = Math.max(0, j0); j < Math.min(NY, j1); j++) for (let i = Math.max(0, i0); i < Math.min(NX, i1); i++) {
+    const n = idx(i, j, k), v = VOL[n]; if (v <= 0 || !passes(n)) continue;
+    bins[Math.min(NB - 1, Math.floor((v / top) * NB))]++;
+  }
+  histTop = top;
+  let above = 0, total = 0;
+  for (let k = Math.max(0, k0); k < Math.min(NZ, k1); k++) for (let j = Math.max(0, j0); j < Math.min(NY, j1); j++) for (let i = Math.max(0, i0); i < Math.min(NX, i1); i++) {
+    const n = idx(i, j, k); if (!passes(n)) continue; total++; if (VOL[n] >= S.iso) above++;
+  }
+  $('thr-count').innerHTML = `<b>${above.toLocaleString()}</b> of ${total.toLocaleString()} gated voxels in the crop (${total ? (100 * above / total).toFixed(1) : 0} %) · ${(above * SP ** 3).toFixed(1)} m³`;
+  const lmax = Math.log10(1 + Math.max(...bins)) || 1;
+  const X = (v) => P.l + (v / top) * (w - P.l - P.r), bw = (w - P.l - P.r) / NB;
+  g.fillStyle = 'rgba(45,212,191,.06)'; g.fillRect(X(S.lo), P.t, X(Math.min(S.hi, top)) - X(S.lo), h - P.t - P.b);
+  for (let b = 0; b < NB; b++) {
+    const v = (b + 0.5) / NB * top, u = Math.max(0, Math.min(1, (v - S.lo) / Math.max(S.hi - S.lo, 1e-6)));
+    const c = lutSample(S.lut, u).convertLinearToSRGB();
+    g.fillStyle = v < S.lo ? 'rgba(93,113,124,.45)' : `rgb(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0})`;
+    const hh = (Math.log10(1 + bins[b]) / lmax) * (h - P.t - P.b);
+    g.fillRect(P.l + b * bw + 0.5, h - P.b - hh, Math.max(1, bw - 1), hh);
+  }
+  g.strokeStyle = '#fff'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(S.iso), P.t); g.lineTo(X(S.iso), h - P.b); g.stroke(); g.setLineDash([]);
+  g.fillStyle = CH.text; g.textAlign = 'left'; g.fillText('0', P.l, h - 5); g.textAlign = 'right'; g.fillText(`${top.toFixed(3)} 1/m`, w - P.r, h - 5);
+}
+
+// ================================================================ camera presets
+const tween = { t: 1 };
+function flyTo(pos, target, dur = 0.9) {
+  Object.assign(tween, { p0: camera.position.clone(), q0: controls.target.clone(), p1: pos, q1: target, t: 0, dur });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) tween.t = 1, camera.position.copy(pos), controls.target.copy(target);
+}
+function preset(name) {
+  const c = S.clipMin.clone().add(S.clipMax).multiplyScalar(0.5), size = S.clipMax.clone().sub(S.clipMin), r = Math.max(size.x, size.y) ;
+  const zc = c.z;
+  const P = {
+    overview: [new THREE.Vector3(c.x - 1.6 * r, c.y - 2.2 * r, Math.max(0.6, zc - 1.1 * r)), c],
+    along: [new THREE.Vector3(c.x, c.y - 2.4 * r, zc), c],
+    across: [new THREE.Vector3(c.x - 2.4 * r, c.y, zc), c],
+    top: [new THREE.Vector3(c.x, c.y - 0.001, zc + 2.6 * r), c],
+    pov: [new THREE.Vector3(DETS[0].x, DETS[0].y - 0.001, DETS[0].z + 0.5), new THREE.Vector3(DETS[0].x, DETS[0].y, zc)],
+  }[name];
+  if (P) flyTo(P[0], P[1].clone());
+}
+function frameAll() {
+  const c = S.clipMin.clone().add(S.clipMax).multiplyScalar(0.5), r = S.clipMax.distanceTo(S.clipMin) / 2;
+  const d = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  flyTo(c.clone().addScaledVector(dir, d), c);
+}
+$('frame-all').addEventListener('click', frameAll);
+$('help').addEventListener('click', (e) => { if (e.target.id === 'help') $('help').classList.remove('on'); });
+// saved views (this browser only)
+const VIEW_KEY = 'ceiling-studio-views:' + meta.run_label;
+const loadViews = () => { try { return JSON.parse(localStorage.getItem(VIEW_KEY) || '[]'); } catch { return []; } };
+const storeViews = (v) => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch { /* storage blocked: views last for this session only */ } };
+let savedViews = loadViews();
+function renderViews() {
+  const box = $('views'); box.innerHTML = '';
+  savedViews.forEach((v, n) => {
+    const b = document.createElement('button'); b.textContent = v.name; b.title = 'Restore this camera, crop, mode and threshold';
+    const x = document.createElement('span'); x.className = 'x'; x.textContent = '×'; x.title = 'Delete';
+    x.addEventListener('click', (e) => { e.stopPropagation(); savedViews.splice(n, 1); storeViews(savedViews); renderViews(); });
+    b.appendChild(x);
+    b.addEventListener('click', () => {
+      setCrop(v.min, v.max); setMode(v.mode); setIso(v.iso);
+      flyTo(new THREE.Vector3(...v.pos), new THREE.Vector3(...v.target));
+    });
+    box.appendChild(b);
+  });
+}
+$('view-save').addEventListener('click', () => {
+  const name = $('view-name').value.trim() || `view ${savedViews.length + 1}`;
+  savedViews.push({ name, pos: camera.position.toArray(), target: controls.target.toArray(), min: S.clipMin.toArray(), max: S.clipMax.toArray(), mode: S.mode, iso: S.iso });
+  storeViews(savedViews); renderViews(); $('view-name').value = '';
+});
+renderViews();
+document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => preset(b.dataset.preset)));
+addEventListener('keydown', (e) => {
+  if (e.target.closest('input,select,textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k >= '1' && k <= '5') preset(['overview', 'along', 'across', 'top', 'pov'][+k - 1]);
+  else if (k === 'h') document.body.classList.toggle('nohud');
+  else if (k === 's') screenshot();
+  else if (k === 'm') { const ms = ['dvr', 'iso', 'mip', 'cubes']; setMode(ms[(ms.indexOf(S.mode) + 1) % ms.length]); }
+  else if (k === 'escape') $('help').classList.remove('on');
+  else if (e.key === '[' || e.key === '{') setIso(S.iso * (e.shiftKey ? 0.8 : 0.95));
+  else if (e.key === ']' || e.key === '}') setIso(S.iso * (e.shiftKey ? 1.25 : 1.05));
+  else if (e.key === '?') $('help').classList.toggle('on');
+  else if (k === 'f') frameAll();
+});
+
+// ================================================================ scale bar, screenshot, loop
+function updateScale() {
+  const d = camera.position.distanceTo(controls.target);
+  const mPerPx = (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / canvas.clientHeight;
+  const want = 120 * mPerPx, mag = 10 ** Math.floor(Math.log10(want));
+  const len = [1, 2, 5, 10].map((m) => m * mag).reverse().find((v) => v <= want) || mag;
+  $('scale-bar').style.width = `${len / mPerPx}px`;
+  $('scale-text').textContent = `${len >= 1 ? len.toFixed(0) + ' m' : (len * 100).toFixed(0) + ' cm'} at the orbit centre`;
+}
+function screenshot() {
+  composer.render();
+  const a = document.createElement('a');
+  a.download = `ceiling-${S.mode}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.png`;
+  a.href = renderer.domElement.toDataURL('image/png'); a.click();
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  labelSprites.forEach((s) => scaleLabel(s, h));
+  drawHistogram();
+}
+addEventListener('resize', resize);
+
+const clock = new THREE.Clock(), vp = new THREE.Matrix4();
+function frame() {
+  const dt = clock.getDelta();
+  if (tween.t < 1) {
+    tween.t = Math.min(1, tween.t + dt / tween.dur);
+    const e = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - (-2 * tween.t + 2) ** 3 / 2;
+    camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.q0, tween.q1, e);
+  }
+  controls.update();
+  // Volume proxy: the crop box, drawn from inside when the camera is in it.
+  const lo = S.clipMin.clone().max(BMIN), hi = S.clipMax.clone().min(BMAX);
+  volMesh.position.copy(lo).add(hi).multiplyScalar(0.5); volMesh.scale.copy(hi.clone().sub(lo));
+  const inside = camera.position.x > lo.x - 0.05 && camera.position.y > lo.y - 0.05 && camera.position.z > lo.z - 0.05 && camera.position.x < hi.x + 0.05 && camera.position.y < hi.y + 0.05 && camera.position.z < hi.z + 0.05;
+  volMat.side = inside ? THREE.BackSide : THREE.FrontSide;
+  camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  volMat.uniforms.uViewProj.value.copy(vp); volMat.uniforms.uTime.value += 0.618;
+  const pd = camera.position.clone().sub(controls.target).normalize();
+  volMat.uniforms.uLight.value.set(-0.35, -0.55, 0.0).add(pd.multiplyScalar(0.8)).normalize();
+  keyLight.position.copy(camera.position).add(new THREE.Vector3(-3, -2, 4));
+  doHover(); updateScale();
+  composer.render();
+  requestAnimationFrame(frame);
+}
+
+// ================================================================ boot
+setLut('inferno');
+setIso(S.iso);
+setMode('cubes'); setFovMode('overlap'); buildBeams(); updateColorbar();
+$('subtitle').textContent = `${meta.run_label} · two-view voxel reconstruction · ρ is an effective opacity per metre, not a mass density`;
+setCrop(...ceilingBox());
+resize();
+preset('overview'); tween.t = 1; camera.position.copy(tween.p1); controls.target.copy(tween.q1);
+$('loading').style.display = 'none';
+window.__studio = { S, setIso, buildCubes, setMode, setCrop, preset, sampleAt, slices, syncUniforms, placeSlices, setFovMode, fovGroup, beamGroup, tween, camera, controls };
+frame();
+</script>
+</body>
+</html>
