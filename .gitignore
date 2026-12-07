@@ -159,6 +159,9 @@ ENV/
 env.bak/
 venv.bak/
 
+# Conda environments
+conda-meta/
+
 # Spyder project settings
 .spyderproject
 .spyproject
@@ -219,6 +222,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# research workflow
+experiments/.agent_logs/
+experiments/*/runs/
+
 # project
 runs/
 paper-draft/generated/
@@ -227,3 +234,5 @@ docs/dev/
 *.fdb_latexmk
 *.fls
 .superpowers/
+rolling_status.md
+rolling_status.html
