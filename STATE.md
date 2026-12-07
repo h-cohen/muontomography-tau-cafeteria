@@ -21,6 +21,12 @@ writing (production paper with coauthors in Overleaf); analysis frozen at E06/E0
 - Done when: E09 spec registered, implemented, reviewed and run (`make joint3d-internal` on a fresh root, ~5 h).
 - Stop / ask user if: the fix changes anything beyond the support of the training folds.
 
+## Resume notes (this machine)
+- Checks: `make test` (Node ≥ 24 is not installed here: the node viewer tests fail with "node: not found"; Python suite 647 passed on 2026-12-07).
+- Paper: `paper-production/` is 1 commit behind Overleaf (Igor's intro, refs, setup); pull with `make production-sync` before editing. Tectonic: `runs/tools/tectonic`.
+- Raw event data: path in the local, uncommitted edit of `configs/cafeteria.yaml` (`raw:`); never commit that edit.
+- Viewer for the production 3D: `make studio RUNS=runs/joint3d-2026-10-30/baseline`.
+
 ## Blockers / open questions
 - Coauthor: pedestal-fit paragraph in `paper-production/rawdata.tex` (Igor) disagrees with the pipeline (per data set, 2σ/1σ window, 10-ADC bins); Yan's calibration placeholders.
 - Coauthor (`setup.tex`): steel vs aluminium rack; beam spacing 1.2 m (clear gap?) vs pitch; 0.6 m sideways pose offset; empty `\label{}`s. Igor's intro landed upstream (not yet pulled).
