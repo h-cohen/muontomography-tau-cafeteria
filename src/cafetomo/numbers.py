@@ -188,6 +188,9 @@ def raw_macros(rawdata: Path, cfg) -> dict[str, str]:
         value = getattr(cfg.raw, f.name)
         if _is_number(value):
             out.setdefault(macro_name("raw", f.name), format_value(value))
+    # tx runs across the beams (analysis frame), ty along them
+    for axis, gap in zip(("across", "along"), cfg.raw.gap_cm, strict=True):
+        out[macro_name("raw", f"gap_{axis}_cm")] = format_value(gap)
     for section in ("calibration", "view"):
         settings = getattr(cfg, section)
         for f in dataclasses.fields(settings):
