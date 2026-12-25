@@ -16,13 +16,13 @@ writing (production paper with coauthors in Overleaf); analysis frozen at E06/E0
 - E01_20261030_pilot-joint3d-2026-10-30 -> count folds 38% better than slab; angular folds broken by training-row support
 
 ## Next action
-- Task: answer the coauthor notes (`PAPER.md` § Coauthor notes: spacing 2.4 m vs pitch 1.56 m; lever arm 31.5 vs 37 cm; 1.65 m profile; Igor's 2D period). Start with the lever arm (agent: where each gap enters, what 31.5 cm would do). E09 (~5 h) after.
+- Task: settle the open geometry with the coauthors: layer gap 31.5 vs 37.0/36.8 cm (rescales our heights by ~15%, not the pitch), beam spacing 2.4 m vs pitch 1.56 m, 0.62 m offset along the beams. The paper now states all three as open (`main.tex` Secs. 8.1, 8.4, 8.5). Then E09 (~5 h).
 - Read first: `paper-production/main.tex` (`\IZ`, `\draftnote`), `paper-production/2d.tex`, `PAPER.md`.
 - Done when: each note has an evidence-based reply in `main.tex` or to the coauthor. Stop / ask user if: a reply needs a config change (never tune to tape values).
 
-## Paper state (Overleaf 88da322, pushed 2026-12-25; layout and ownership in `PAPER.md`)
-- Decision (user, 2026-12-25): keep Igor's flat single-file `main.tex` (f60c23f); put macros into it. Done: `\input{generated/*}` + siunitx/`\rnd` preamble, 302 typed numbers -> macros (all equal), figs 07,08,10-18 -> `generated/figures/*.pdf`, `figures/voxels.png` (new caption). Compiles (tectonic, 26 pp); rendered numbers identical to HEAD.
-- `PRODUCTION_LINT` now `main.tex` (Makefile, docs/PIPELINE.md); 293 warnings left, all coauthor-typed. Old section files (`3d.tex`, `rawdata.tex`, `sky.tex`, ...) are no longer compiled.
+## Paper state (Overleaf 03d099f, pushed 2026-12-25; layout and ownership in `PAPER.md`)
+- Decision (user, 2026-12-25): keep Igor's flat single-file `main.tex` (f60c23f); put macros into it. Done: `\input{generated/*}` + siunitx/`\rnd` preamble, 302 typed numbers -> macros (all equal), figs 07,08,10-18 -> `generated/figures/*.pdf`, `figures/voxels.png` (new caption). Our raw-data, sky and 3D text refined 2026-12-25: labelled references, hit-selection subsection restored, geometry paragraphs. Build: `runs/production-build-2026-12-25b/` (27 pp, no undefined references).
+- `PRODUCTION_LINT` now `main.tex` (Makefile, docs/PIPELINE.md); 268 warnings left (coauthor text, bibliography, and three quoted from the coauthor 2D/setup text). Old section files (`3d.tex`, `rawdata.tex`, `sky.tex`, ...) are no longer compiled.
 - `2d.tex` is Igor's separate pos0 analysis (`cafe_pos0.py`, not in this repo): typed numbers, period T = 0.2718 (ours 0.2313), lever arm 31.5 cm, heights 5.5-6.1 m.
 
 ## Resume notes (this machine)

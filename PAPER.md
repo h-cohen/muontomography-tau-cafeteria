@@ -82,6 +82,8 @@ viewer render (`paper-production/figures/voxels.png`).
 - Lever arm: Igor's 2D uses 31.5 cm; our pipeline 37.0/36.8 cm tangent gaps (`configs/cafeteria.yaml` `gap_cm`), 38.9 cm acceptance edge. Rescales all tangents (~17%).
 - Beam-profile caption: why 1.65 m and not "about 2 m".
 - Igor's 2D period T = 0.2718 vs our 0.2313; heights 5.5-6.1 m vs our 6.9 m.
+- Written into `main.tex` 2026-12-25 (Overleaf 03d099f), still open physically: layer gap (Sec. 8.1), offset along the beams (8.4), spacing vs pitch (8.5). The 15% height shift is arithmetic (31.5/37), not a pipeline run.
+- Answered in the text and note removed: "what is pos0?", "should W not be 40 cm?". Left in place: Figs. 4-6 not cited, hit-selection plot request, 0.6 m question.
 
 ## Missing inputs
 - [NEEDS INPUT] Abstract, conclusion (coauthors); Yan's calibration subsection; Igor's pedestal paragraph to reconcile with the pipeline.
