@@ -205,7 +205,7 @@ normal commit when wanted.
 
 `production-check` fails when a generated file was edited or a result changed
 since the last sync, and warns about numbers typed into `PRODUCTION_LINT`
-(`3d.tex,2d.tex,rawdata.tex,sky.tex`). `make test` runs it whenever the
+(`main.tex`, the single file the coauthors flattened the paper into). `make test` runs it whenever the
 submodule is checked out.
 
 **Axis naming.** The analysis code and `results/` have the beams along y. The

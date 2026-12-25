@@ -77,3 +77,4 @@ pitch, width, depth) do the data actually determine?
 2026-11-02 | No-beam null-control sentence removed from the paper (user) | keep it | paper-production bd7e507 | not quoted
 2026-12-06 | Three.js studio viewer added beside the WebGL viewer | replace the old viewer | `viewer/studio/` | old viewer stays the `make viewer` default until the studio has tests
 2026-12-07 | Repository migrated to the research starter-kit layout; pipeline paths kept | moving configs/results into experiments/ (breaks guards) | this commit series | studies are experiments E00–E08; memory in STATE/RESEARCH/EXPERIMENTS/PAPER
+2026-12-25 | Keep the coauthors' flat single-file main.tex (f60c23f) and restore macros/generated figures inside it (user) | restore the \input section structure | paper-production/main.tex; PRODUCTION_LINT=main.tex | old section files no longer compiled; 2d.tex is a coauthor analysis outside the pipeline

@@ -3,9 +3,18 @@
 
 Two manuscripts:
 - **Production paper** (`paper-production/`, Overleaf submodule, coauthors): *Seeing a Ceiling
-  with Cosmic Muons: Three-Dimensional Imaging from Two Views*. Sections owned here: `rawdata.tex`
-  (except the coauthors' pedestal and calibration paragraphs), `sky.tex`, `2d.tex`, `3d.tex`.
-  Numbers: `generated/*.tex` macros only (`make production-sync`, `make production-check`).
+  with Cosmic Muons: Three-Dimensional Imaging from Two Views*. Since Igor's f60c23f (2026-12-06)
+  the paper is one flat `main.tex` (user decision 2026-12-25: keep it flat); only `sim.tex` and
+  `2d.tex` are `\input`. The old section files (`rawdata.tex`, `sky.tex`, `3d.tex`, `setup.tex`, ...)
+  are no longer compiled; edit `main.tex`.
+  - Ours inside `main.tex`: raw data treatment (except the pedestal-fit paragraph, Igor, and the
+    charge calibration, Yan), sky data, experimental-setup numbers, 3D analysis, Uncertainties.
+  - Coauthors': introduction, setup (detector, readout), conclusion, `sim.tex`, and `2d.tex`
+    (Igor's own pos0 analysis with `cafe_pos0.py`, outside this pipeline, typed numbers).
+  - Numbers: `generated/*.tex` macros only (`make production-sync`; `make production-check`
+    lints `main.tex`). Figures from our scripts point to `generated/figures/*.pdf` and
+    `figures/voxels.png`; `figs/*.png` are coauthor or legacy rasters.
+  - Build: `runs/tools/tectonic main.tex` in a copy under `runs/` (last: `runs/production-build-2026-12-25/`).
 - **Short draft** (`paper-draft/`): reviewed, hash-guarded; built by `make paper`. Not edited further.
 
 ## Workflow
@@ -67,6 +76,12 @@ viewer render (`paper-production/figures/voxels.png`).
 - Not established: physical beam depth from the image; absolute height above the floor; mass density.
 - Alternative explanations: local shadowing for the sky dipole; pose prior for the height scale.
 - Claims to avoid: "measured depth 1.2 m", "beam height", any significance from the pilot.
+
+## Coauthor notes to answer (open, 2026-12-25)
+- Beam spacing "measured again: 2.4 m centre to centre" (`2d.tex` \IZ) vs our pitch 1.56 ± 0.34 m and the 1.2/1.5 m text. Tape values stay comparisons.
+- Lever arm: Igor's 2D uses 31.5 cm; our pipeline 37.0/36.8 cm tangent gaps (`configs/cafeteria.yaml` `gap_cm`), 38.9 cm acceptance edge. Rescales all tangents (~17%).
+- Beam-profile caption: why 1.65 m and not "about 2 m".
+- Igor's 2D period T = 0.2718 vs our 0.2313; heights 5.5-6.1 m vs our 6.9 m.
 
 ## Missing inputs
 - [NEEDS INPUT] Abstract, conclusion (coauthors); Yan's calibration subsection; Igor's pedestal paragraph to reconcile with the pipeline.

@@ -269,7 +269,7 @@ PRODUCTION_FIGURES := heights parallax depth setup slices arrayfit pose coverage
 PRODUCTION_RAW_FIGURES := maps2d channelcal
 SKYRUNS    ?= runs/skyswap
 SKYCACHE   ?= $(SKYRUNS)/cache
-PRODUCTION_LINT ?= 3d.tex,2d.tex,rawdata.tex,sky.tex
+PRODUCTION_LINT ?= main.tex
 .PHONY: production-stage production-sync production-check production-push
 production-stage: internal-paper
 	test -d $(PRODRUNS)/opacity -a -d $(PRODRUNS)/bootstrap -a -d $(PRODRUNS)/ingest
